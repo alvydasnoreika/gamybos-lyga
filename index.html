@@ -1,0 +1,1304 @@
+<!DOCTYPE html>
+<html lang="lt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Gamybos lyga – verslo imitacinis žaidimas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,400..800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#e8ecef; --surface:#ffffff; --surface-2:#f2f4f6; --text:#16202a; --muted:#5a6773;
+  --border:#d3dae0; --ink:#16202a; --on-ink:#f4f6f8; --accent:#0f5c6e; --on-accent:#ffffff;
+  --accent-soft:#dcecef; --tape:#f2b705; --good:#1d7a3e; --good-bg:#e1f2e6; --bad:#b3261e; --bad-bg:#fbe5e3;
+  --warn:#8a5a00; --warn-bg:#fdf0cf;
+  color-scheme:light;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#11161b; --surface:#1a2128; --surface-2:#222a32; --text:#e6ebef; --muted:#9aa7b2;
+    --border:#2e3943; --ink:#0b0f13; --on-ink:#e6ebef; --accent:#5cb8cc; --on-accent:#08242b;
+    --accent-soft:#173a43; --tape:#e0a800; --good:#5cc983; --good-bg:#16301f; --bad:#f08a80; --bad-bg:#3a1b19;
+    --warn:#f0c25a; --warn-bg:#3a2f12; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#11161b; --surface:#1a2128; --surface-2:#222a32; --text:#e6ebef; --muted:#9aa7b2;
+  --border:#2e3943; --ink:#0b0f13; --on-ink:#e6ebef; --accent:#5cb8cc; --on-accent:#08242b;
+  --accent-soft:#173a43; --tape:#e0a800; --good:#5cc983; --good-bg:#16301f; --bad:#f08a80; --bad-bg:#3a1b19;
+  --warn:#f0c25a; --warn-bg:#3a2f12; color-scheme:dark;
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:'Archivo',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;font-size:16px;line-height:1.5;-webkit-text-size-adjust:100%}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+h1,h2,h3{font-stretch:78%;line-height:1.1;margin:0 0 .4em}
+h1{font-size:clamp(2.4rem,9vw,4rem);font-weight:800;letter-spacing:-.01em}
+h2{font-size:1.45rem;font-weight:750}
+h3{font-size:1.1rem;font-weight:700}
+p{margin:0 0 .8em}
+.wrap{max-width:980px;margin:0 auto;padding:16px}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;max-width:980px;margin:0 auto;padding:12px 16px 0}
+.brand{font-weight:800;font-stretch:75%;font-size:1.15rem;letter-spacing:.01em}
+.steps{display:flex;gap:6px;align-items:center}
+.steps span{width:28px;height:8px;border-radius:2px;background:var(--border)}
+.steps span.done{background:var(--accent)}
+.steps span.now{background:var(--tape)}
+.muted{color:var(--muted)}
+.small{font-size:.86rem}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:16px;margin:0 0 14px}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.btn{appearance:none;border:1px solid var(--border);background:var(--surface);color:var(--text);font:inherit;font-weight:650;padding:11px 16px;border-radius:8px;cursor:pointer;min-height:44px}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.btn.small{padding:6px 10px;min-height:34px;font-size:.88rem}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--tape);outline-offset:2px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.right{margin-left:auto}
+
+/* Stage board: the one bold element */
+.board{background:var(--ink);color:var(--on-ink);border-radius:10px;overflow:hidden;margin:4px 0 16px}
+.board .tape{height:12px;background:repeating-linear-gradient(-45deg,var(--tape) 0 14px,var(--ink) 14px 28px)}
+.board .inner{padding:18px 18px 20px;display:grid;grid-template-columns:auto 1fr;gap:4px 18px;align-items:end}
+.board .num{font-size:clamp(4rem,18vw,7.5rem);font-weight:800;font-stretch:75%;line-height:.82;color:var(--tape)}
+.board .meta{font-size:.9rem;opacity:.8}
+.board h1,.board h2{color:var(--on-ink);margin:0}
+.board h2{font-size:clamp(1.6rem,6vw,2.4rem)}
+.board .of{font-size:.95rem;opacity:.75}
+
+.hero{padding:10px 0 6px}
+.hero .lead{font-size:1.08rem;max-width:62ch}
+
+.fld{display:block;margin:0 0 12px}
+.fld>span{display:block;font-size:.88rem;font-weight:600;margin-bottom:4px}
+.fld input,.fld select{width:100%;font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--border);border-radius:8px;background:var(--surface-2);color:var(--text);min-height:44px}
+.fld .hint{display:block;font-size:.8rem;color:var(--muted);margin-top:3px}
+.fld input.err{border-color:var(--bad);background:var(--bad-bg)}
+
+.indicators{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.ind{background:var(--surface-2);border-radius:8px;padding:10px 12px}
+.ind b{display:block;font-size:1.25rem;font-stretch:80%}
+.ind .lbl{font-size:.82rem;color:var(--muted)}
+.delta-up{color:var(--bad);font-size:.82rem;font-weight:650}
+.delta-down{color:var(--good);font-size:.82rem;font-weight:650}
+.news{margin:0;padding-left:1.1em}
+.news li{margin-bottom:.45em}
+
+.teams{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;margin-bottom:12px}
+.pill{flex:0 0 auto;display:flex;align-items:center;gap:8px;border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:999px;padding:8px 14px;font:inherit;font-weight:600;cursor:pointer;min-height:44px}
+.pill.on{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.dot{width:12px;height:12px;border-radius:50%;flex:0 0 auto}
+.ok{color:var(--good);font-weight:700}
+
+.prod-h{display:flex;gap:12px;align-items:flex-start;margin-bottom:10px}
+.tag{flex:0 0 auto;width:38px;height:38px;border-radius:8px;background:var(--ink);color:var(--tape);display:grid;place-items:center;font-weight:800;font-size:1.2rem;font-stretch:75%}
+.prod-h h3{margin:0 0 2px}
+.facts{background:var(--surface-2);border-radius:8px;padding:8px 10px;font-size:.86rem;margin-bottom:12px}
+.facts div{display:flex;justify-content:space-between;gap:8px}
+
+.budget table{width:100%}
+.alert{border-radius:8px;padding:10px 12px;font-size:.9rem;margin:8px 0}
+.alert.bad{background:var(--bad-bg);color:var(--bad)}
+.alert.warn{background:var(--warn-bg);color:var(--warn)}
+.alert.good{background:var(--good-bg);color:var(--good)}
+.alert ul{margin:0;padding-left:1.1em}
+
+.dock{position:sticky;bottom:0;z-index:5;background:var(--surface);border-top:1px solid var(--border);padding:10px 16px;padding-bottom:calc(10px + env(safe-area-inset-bottom,0px));margin:0 -16px}
+.dock .row{max-width:980px;margin:0 auto}
+.dock .rem{font-weight:700;font-stretch:85%;font-size:1.1rem}
+
+.tscroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{border-collapse:collapse;font-size:.9rem;font-variant-numeric:tabular-nums}
+th,td{padding:7px 8px;text-align:right;border-bottom:1px solid var(--border);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+thead th{font-size:.8rem;color:var(--muted);font-weight:600}
+tr.total td{font-weight:750;border-top:2px solid var(--text)}
+td.neg{color:var(--bad)} td.pos{color:var(--good)}
+.full{width:100%}
+
+.share-row{margin-bottom:12px}
+.share-row .lbl{display:flex;justify-content:space-between;font-size:.88rem;margin-bottom:4px}
+.bar{display:flex;height:22px;border-radius:5px;overflow:hidden;background:var(--surface-2)}
+.bar i{display:block;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:8px 14px;font-size:.85rem;margin-bottom:12px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+
+details.co{background:var(--surface);border:1px solid var(--border);border-radius:10px;margin:0 0 10px}
+details.co>summary{list-style:none;cursor:pointer;padding:14px 16px;display:flex;align-items:center;gap:10px;font-weight:700}
+details.co>summary::-webkit-details-marker{display:none}
+details.co>summary::after{content:"+";margin-left:auto;font-size:1.3rem;color:var(--muted)}
+details.co[open]>summary::after{content:"−"}
+details.co .body{padding:0 16px 16px}
+.sub{margin:16px 0 6px;font-size:1rem}
+.notes{margin:0;padding-left:1.1em;font-size:.92rem}
+.notes li{margin-bottom:.4em}
+details.rules>summary{cursor:pointer;font-weight:700;font-size:1.1rem}
+details.rules h3{margin-top:1em}
+.winner{display:flex;align-items:center;gap:14px}
+.winner .medal{font-size:2.6rem;line-height:1}
+svg text{font-family:inherit}
+.invgrid{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px;align-items:center;margin-top:8px}
+.invite .link{font-weight:700;overflow-wrap:anywhere;margin:0 0 12px}
+.qr{margin:0;text-align:center}
+#qr{width:184px;height:184px;background:#fff;padding:6px;border-radius:8px;margin:0 auto 6px}
+#qr svg{width:100%;height:100%;display:block}
+a.btn{text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+@media (max-width:600px){.invgrid{grid-template-columns:1fr}}
+
+.topr{gap:10px;justify-content:flex-end}
+.chip{border:1px solid var(--border);background:var(--surface);border-radius:999px;padding:5px 12px;font-weight:700;font-size:.85rem;letter-spacing:.04em;white-space:nowrap}
+.netbar{max-width:948px;margin:10px auto 0;padding:10px 12px;border-radius:8px;background:var(--bad-bg);color:var(--bad);font-size:.9rem}
+.netbar[hidden]{display:none}
+.board .inner.lobby{grid-template-columns:1fr;gap:10px}
+.codebig{font-size:clamp(3.2rem,16vw,6.5rem);font-weight:800;font-stretch:75%;line-height:.9;letter-spacing:.14em;color:var(--tape)}
+.board .meta{margin:0;max-width:52ch}
+.plist{list-style:none;margin:12px 0 0;padding:0}
+.plist li{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--border)}
+.plist li:first-child{border-top:0}
+.plist .pname{font-weight:650;flex:1;min-width:0;overflow-wrap:anywhere}
+.alert .btn{color:var(--text)}
+@media (max-width:520px){.topbar{flex-wrap:wrap}.topr{flex-wrap:wrap}}
+
+@media (max-width:520px){
+  .wrap{padding:12px}
+  .card{padding:14px}
+  th,td{padding:6px 6px}
+}
+@media (prefers-reduced-motion:no-preference){
+  .board{animation:rise .35s ease-out}
+  @keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+}
+</style>
+<meta name="description" content="Verslo imitacinis žaidimas komandoms: baldų gamybos įmonės valdymas per 4 etapus.">
+<script src="firebase-config.js"></script>
+<script>if(!window.FIREBASE_CONFIG)window.FIREBASE_CONFIG={};</script>
+<script>/* qrcode-generator 1.4.4, (c) Kazuhiko Arase, MIT licencija */
+var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],f={},c=function(t,r){o=function(t){for(var r=new Array(t),e=0;e<t;e+=1){r[e]=new Array(t);for(var n=0;n<t;n+=1)r[e][n]=null}return r}(i=4*e+17),l(0,0),l(i-7,0),l(0,i-7),s(),h(),d(t,r),e>=7&&v(t),null==a&&(a=p(e,n,u)),w(a,r)},l=function(t,r){for(var e=-1;e<=7;e+=1)if(!(t+e<=-1||i<=t+e))for(var n=-1;n<=7;n+=1)r+n<=-1||i<=r+n||(o[t+e][r+n]=0<=e&&e<=6&&(0==n||6==n)||0<=n&&n<=6&&(0==e||6==e)||2<=e&&e<=4&&2<=n&&n<=4)},h=function(){for(var t=8;t<i-8;t+=1)null==o[t][6]&&(o[t][6]=t%2==0);for(var r=8;r<i-8;r+=1)null==o[6][r]&&(o[6][r]=r%2==0)},s=function(){for(var t=B.getPatternPosition(e),r=0;r<t.length;r+=1)for(var n=0;n<t.length;n+=1){var i=t[r],a=t[n];if(null==o[i][a])for(var u=-2;u<=2;u+=1)for(var f=-2;f<=2;f+=1)o[i+u][a+f]=-2==u||2==u||-2==f||2==f||0==u&&0==f}},v=function(t){for(var r=B.getBCHTypeNumber(e),n=0;n<18;n+=1){var a=!t&&1==(r>>n&1);o[Math.floor(n/3)][n%3+i-8-3]=a}for(n=0;n<18;n+=1){a=!t&&1==(r>>n&1);o[n%3+i-8-3][Math.floor(n/3)]=a}},d=function(t,r){for(var e=n<<3|r,a=B.getBCHTypeInfo(e),u=0;u<15;u+=1){var f=!t&&1==(a>>u&1);u<6?o[u][8]=f:u<8?o[u+1][8]=f:o[i-15+u][8]=f}for(u=0;u<15;u+=1){f=!t&&1==(a>>u&1);u<8?o[8][i-u-1]=f:u<9?o[8][15-u-1+1]=f:o[8][15-u-1]=f}o[i-8][8]=!t},w=function(t,r){for(var e=-1,n=i-1,a=7,u=0,f=B.getMaskFunction(r),c=i-1;c>0;c-=2)for(6==c&&(c-=1);;){for(var g=0;g<2;g+=1)if(null==o[n][c-g]){var l=!1;u<t.length&&(l=1==(t[u]>>>a&1)),f(n,c-g)&&(l=!l),o[n][c-g]=l,-1==(a-=1)&&(u+=1,a=7)}if((n+=e)<0||i<=n){n-=e,e=-e;break}}},p=function(t,r,e){for(var n=A.getRSBlocks(t,r),o=b(),i=0;i<e.length;i+=1){var a=e[i];o.put(a.getMode(),4),o.put(a.getLength(),B.getLengthInBits(a.getMode(),t)),a.write(o)}var u=0;for(i=0;i<n.length;i+=1)u+=n[i].dataCount;if(o.getLengthInBits()>8*u)throw"code length overflow. ("+o.getLengthInBits()+">"+8*u+")";for(o.getLengthInBits()+4<=8*u&&o.put(0,4);o.getLengthInBits()%8!=0;)o.putBit(!1);for(;!(o.getLengthInBits()>=8*u||(o.put(236,8),o.getLengthInBits()>=8*u));)o.put(17,8);return function(t,r){for(var e=0,n=0,o=0,i=new Array(r.length),a=new Array(r.length),u=0;u<r.length;u+=1){var f=r[u].dataCount,c=r[u].totalCount-f;n=Math.max(n,f),o=Math.max(o,c),i[u]=new Array(f);for(var g=0;g<i[u].length;g+=1)i[u][g]=255&t.getBuffer()[g+e];e+=f;var l=B.getErrorCorrectPolynomial(c),h=k(i[u],l.getLength()-1).mod(l);for(a[u]=new Array(l.getLength()-1),g=0;g<a[u].length;g+=1){var s=g+h.getLength()-a[u].length;a[u][g]=s>=0?h.getAt(s):0}}var v=0;for(g=0;g<r.length;g+=1)v+=r[g].totalCount;var d=new Array(v),w=0;for(g=0;g<n;g+=1)for(u=0;u<r.length;u+=1)g<i[u].length&&(d[w]=i[u][g],w+=1);for(g=0;g<o;g+=1)for(u=0;u<r.length;u+=1)g<a[u].length&&(d[w]=a[u][g],w+=1);return d}(o,n)};f.addData=function(t,r){var e=null;switch(r=r||"Byte"){case"Numeric":e=M(t);break;case"Alphanumeric":e=x(t);break;case"Byte":e=m(t);break;case"Kanji":e=L(t);break;default:throw"mode:"+r}u.push(e),a=null},f.isDark=function(t,r){if(t<0||i<=t||r<0||i<=r)throw t+","+r;return o[t][r]},f.getModuleCount=function(){return i},f.make=function(){if(e<1){for(var t=1;t<40;t++){for(var r=A.getRSBlocks(t,n),o=b(),i=0;i<u.length;i++){var a=u[i];o.put(a.getMode(),4),o.put(a.getLength(),B.getLengthInBits(a.getMode(),t)),a.write(o)}var g=0;for(i=0;i<r.length;i++)g+=r[i].dataCount;if(o.getLengthInBits()<=8*g)break}e=t}c(!1,function(){for(var t=0,r=0,e=0;e<8;e+=1){c(!0,e);var n=B.getLostPoint(f);(0==e||t>n)&&(t=n,r=e)}return r}())},f.createTableTag=function(t,r){t=t||2;var e="";e+='<table style="',e+=" border-width: 0px; border-style: none;",e+=" border-collapse: collapse;",e+=" padding: 0px; margin: "+(r=void 0===r?4*t:r)+"px;",e+='">',e+="<tbody>";for(var n=0;n<f.getModuleCount();n+=1){e+="<tr>";for(var o=0;o<f.getModuleCount();o+=1)e+='<td style="',e+=" border-width: 0px; border-style: none;",e+=" border-collapse: collapse;",e+=" padding: 0px; margin: 0px;",e+=" width: "+t+"px;",e+=" height: "+t+"px;",e+=" background-color: ",e+=f.isDark(n,o)?"#000000":"#ffffff",e+=";",e+='"/>';e+="</tr>"}return e+="</tbody>",e+="</table>"},f.createSvgTag=function(t,r,e,n){var o={};"object"==typeof arguments[0]&&(t=(o=arguments[0]).cellSize,r=o.margin,e=o.alt,n=o.title),t=t||2,r=void 0===r?4*t:r,(e="string"==typeof e?{text:e}:e||{}).text=e.text||null,e.id=e.text?e.id||"qrcode-description":null,(n="string"==typeof n?{text:n}:n||{}).text=n.text||null,n.id=n.text?n.id||"qrcode-title":null;var i,a,u,c,g=f.getModuleCount()*t+2*r,l="";for(c="l"+t+",0 0,"+t+" -"+t+",0 0,-"+t+"z ",l+='<svg version="1.1" xmlns="http://www.w3.org/2000/svg"',l+=o.scalable?"":' width="'+g+'px" height="'+g+'px"',l+=' viewBox="0 0 '+g+" "+g+'" ',l+=' preserveAspectRatio="xMinYMin meet"',l+=n.text||e.text?' role="img" aria-labelledby="'+y([n.id,e.id].join(" ").trim())+'"':"",l+=">",l+=n.text?'<title id="'+y(n.id)+'">'+y(n.text)+"</title>":"",l+=e.text?'<description id="'+y(e.id)+'">'+y(e.text)+"</description>":"",l+='<rect width="100%" height="100%" fill="white" cx="0" cy="0"/>',l+='<path d="',a=0;a<f.getModuleCount();a+=1)for(u=a*t+r,i=0;i<f.getModuleCount();i+=1)f.isDark(a,i)&&(l+="M"+(i*t+r)+","+u+c);return l+='" stroke="transparent" fill="black"/>',l+="</svg>"},f.createDataURL=function(t,r){t=t||2,r=void 0===r?4*t:r;var e=f.getModuleCount()*t+2*r,n=r,o=e-r;return I(e,e,(function(r,e){if(n<=r&&r<o&&n<=e&&e<o){var i=Math.floor((r-n)/t),a=Math.floor((e-n)/t);return f.isDark(a,i)?0:1}return 1}))},f.createImgTag=function(t,r,e){t=t||2,r=void 0===r?4*t:r;var n=f.getModuleCount()*t+2*r,o="";return o+="<img",o+=' src="',o+=f.createDataURL(t,r),o+='"',o+=' width="',o+=n,o+='"',o+=' height="',o+=n,o+='"',e&&(o+=' alt="',o+=y(e),o+='"'),o+="/>"};var y=function(t){for(var r="",e=0;e<t.length;e+=1){var n=t.charAt(e);switch(n){case"<":r+="&lt;";break;case">":r+="&gt;";break;case"&":r+="&amp;";break;case'"':r+="&quot;";break;default:r+=n}}return r};return f.createASCII=function(t,r){if((t=t||1)<2)return function(t){t=void 0===t?2:t;var r,e,n,o,i,a=1*f.getModuleCount()+2*t,u=t,c=a-t,g={"██":"█","█ ":"▀"," █":"▄","  ":" "},l={"██":"▀","█ ":"▀"," █":" ","  ":" "},h="";for(r=0;r<a;r+=2){for(n=Math.floor((r-u)/1),o=Math.floor((r+1-u)/1),e=0;e<a;e+=1)i="█",u<=e&&e<c&&u<=r&&r<c&&f.isDark(n,Math.floor((e-u)/1))&&(i=" "),u<=e&&e<c&&u<=r+1&&r+1<c&&f.isDark(o,Math.floor((e-u)/1))?i+=" ":i+="█",h+=t<1&&r+1>=c?l[i]:g[i];h+="\n"}return a%2&&t>0?h.substring(0,h.length-a-1)+Array(a+1).join("▀"):h.substring(0,h.length-1)}(r);t-=1,r=void 0===r?2*t:r;var e,n,o,i,a=f.getModuleCount()*t+2*r,u=r,c=a-r,g=Array(t+1).join("██"),l=Array(t+1).join("  "),h="",s="";for(e=0;e<a;e+=1){for(o=Math.floor((e-u)/t),s="",n=0;n<a;n+=1)i=1,u<=n&&n<c&&u<=e&&e<c&&f.isDark(o,Math.floor((n-u)/t))&&(i=0),s+=i?g:l;for(o=0;o<t;o+=1)h+=s+"\n"}return h.substring(0,h.length-1)},f.renderTo2dContext=function(t,r){r=r||2;for(var e=f.getModuleCount(),n=0;n<e;n++)for(var o=0;o<e;o++)t.fillStyle=f.isDark(n,o)?"black":"white",t.fillRect(n*r,o*r,r,r)},f};t.stringToBytes=(t.stringToBytesFuncs={default:function(t){for(var r=[],e=0;e<t.length;e+=1){var n=t.charCodeAt(e);r.push(255&n)}return r}}).default,t.createStringToBytes=function(t,r){var e=function(){for(var e=S(t),n=function(){var t=e.read();if(-1==t)throw"eof";return t},o=0,i={};;){var a=e.read();if(-1==a)break;var u=n(),f=n()<<8|n();i[String.fromCharCode(a<<8|u)]=f,o+=1}if(o!=r)throw o+" != "+r;return i}(),n="?".charCodeAt(0);return function(t){for(var r=[],o=0;o<t.length;o+=1){var i=t.charCodeAt(o);if(i<128)r.push(i);else{var a=e[t.charAt(o)];"number"==typeof a?(255&a)==a?r.push(a):(r.push(a>>>8),r.push(255&a)):r.push(n)}}return r}};var r,e,n,o,i,a=1,u=2,f=4,c=8,g={L:1,M:0,Q:3,H:2},l=0,h=1,s=2,v=3,d=4,w=5,p=6,y=7,B=(r=[[],[6,18],[6,22],[6,26],[6,30],[6,34],[6,22,38],[6,24,42],[6,26,46],[6,28,50],[6,30,54],[6,32,58],[6,34,62],[6,26,46,66],[6,26,48,70],[6,26,50,74],[6,30,54,78],[6,30,56,82],[6,30,58,86],[6,34,62,90],[6,28,50,72,94],[6,26,50,74,98],[6,30,54,78,102],[6,28,54,80,106],[6,32,58,84,110],[6,30,58,86,114],[6,34,62,90,118],[6,26,50,74,98,122],[6,30,54,78,102,126],[6,26,52,78,104,130],[6,30,56,82,108,134],[6,34,60,86,112,138],[6,30,58,86,114,142],[6,34,62,90,118,146],[6,30,54,78,102,126,150],[6,24,50,76,102,128,154],[6,28,54,80,106,132,158],[6,32,58,84,110,136,162],[6,26,54,82,110,138,166],[6,30,58,86,114,142,170]],e=1335,n=7973,i=function(t){for(var r=0;0!=t;)r+=1,t>>>=1;return r},(o={}).getBCHTypeInfo=function(t){for(var r=t<<10;i(r)-i(e)>=0;)r^=e<<i(r)-i(e);return 21522^(t<<10|r)},o.getBCHTypeNumber=function(t){for(var r=t<<12;i(r)-i(n)>=0;)r^=n<<i(r)-i(n);return t<<12|r},o.getPatternPosition=function(t){return r[t-1]},o.getMaskFunction=function(t){switch(t){case l:return function(t,r){return(t+r)%2==0};case h:return function(t,r){return t%2==0};case s:return function(t,r){return r%3==0};case v:return function(t,r){return(t+r)%3==0};case d:return function(t,r){return(Math.floor(t/2)+Math.floor(r/3))%2==0};case w:return function(t,r){return t*r%2+t*r%3==0};case p:return function(t,r){return(t*r%2+t*r%3)%2==0};case y:return function(t,r){return(t*r%3+(t+r)%2)%2==0};default:throw"bad maskPattern:"+t}},o.getErrorCorrectPolynomial=function(t){for(var r=k([1],0),e=0;e<t;e+=1)r=r.multiply(k([1,C.gexp(e)],0));return r},o.getLengthInBits=function(t,r){if(1<=r&&r<10)switch(t){case a:return 10;case u:return 9;case f:case c:return 8;default:throw"mode:"+t}else if(r<27)switch(t){case a:return 12;case u:return 11;case f:return 16;case c:return 10;default:throw"mode:"+t}else{if(!(r<41))throw"type:"+r;switch(t){case a:return 14;case u:return 13;case f:return 16;case c:return 12;default:throw"mode:"+t}}},o.getLostPoint=function(t){for(var r=t.getModuleCount(),e=0,n=0;n<r;n+=1)for(var o=0;o<r;o+=1){for(var i=0,a=t.isDark(n,o),u=-1;u<=1;u+=1)if(!(n+u<0||r<=n+u))for(var f=-1;f<=1;f+=1)o+f<0||r<=o+f||0==u&&0==f||a==t.isDark(n+u,o+f)&&(i+=1);i>5&&(e+=3+i-5)}for(n=0;n<r-1;n+=1)for(o=0;o<r-1;o+=1){var c=0;t.isDark(n,o)&&(c+=1),t.isDark(n+1,o)&&(c+=1),t.isDark(n,o+1)&&(c+=1),t.isDark(n+1,o+1)&&(c+=1),0!=c&&4!=c||(e+=3)}for(n=0;n<r;n+=1)for(o=0;o<r-6;o+=1)t.isDark(n,o)&&!t.isDark(n,o+1)&&t.isDark(n,o+2)&&t.isDark(n,o+3)&&t.isDark(n,o+4)&&!t.isDark(n,o+5)&&t.isDark(n,o+6)&&(e+=40);for(o=0;o<r;o+=1)for(n=0;n<r-6;n+=1)t.isDark(n,o)&&!t.isDark(n+1,o)&&t.isDark(n+2,o)&&t.isDark(n+3,o)&&t.isDark(n+4,o)&&!t.isDark(n+5,o)&&t.isDark(n+6,o)&&(e+=40);var g=0;for(o=0;o<r;o+=1)for(n=0;n<r;n+=1)t.isDark(n,o)&&(g+=1);return e+=Math.abs(100*g/r/r-50)/5*10},o),C=function(){for(var t=new Array(256),r=new Array(256),e=0;e<8;e+=1)t[e]=1<<e;for(e=8;e<256;e+=1)t[e]=t[e-4]^t[e-5]^t[e-6]^t[e-8];for(e=0;e<255;e+=1)r[t[e]]=e;var n={glog:function(t){if(t<1)throw"glog("+t+")";return r[t]},gexp:function(r){for(;r<0;)r+=255;for(;r>=256;)r-=255;return t[r]}};return n}();function k(t,r){if(void 0===t.length)throw t.length+"/"+r;var e=function(){for(var e=0;e<t.length&&0==t[e];)e+=1;for(var n=new Array(t.length-e+r),o=0;o<t.length-e;o+=1)n[o]=t[o+e];return n}(),n={getAt:function(t){return e[t]},getLength:function(){return e.length},multiply:function(t){for(var r=new Array(n.getLength()+t.getLength()-1),e=0;e<n.getLength();e+=1)for(var o=0;o<t.getLength();o+=1)r[e+o]^=C.gexp(C.glog(n.getAt(e))+C.glog(t.getAt(o)));return k(r,0)},mod:function(t){if(n.getLength()-t.getLength()<0)return n;for(var r=C.glog(n.getAt(0))-C.glog(t.getAt(0)),e=new Array(n.getLength()),o=0;o<n.getLength();o+=1)e[o]=n.getAt(o);for(o=0;o<t.getLength();o+=1)e[o]^=C.gexp(C.glog(t.getAt(o))+r);return k(e,0).mod(t)}};return n}var A=function(){var t=[[1,26,19],[1,26,16],[1,26,13],[1,26,9],[1,44,34],[1,44,28],[1,44,22],[1,44,16],[1,70,55],[1,70,44],[2,35,17],[2,35,13],[1,100,80],[2,50,32],[2,50,24],[4,25,9],[1,134,108],[2,67,43],[2,33,15,2,34,16],[2,33,11,2,34,12],[2,86,68],[4,43,27],[4,43,19],[4,43,15],[2,98,78],[4,49,31],[2,32,14,4,33,15],[4,39,13,1,40,14],[2,121,97],[2,60,38,2,61,39],[4,40,18,2,41,19],[4,40,14,2,41,15],[2,146,116],[3,58,36,2,59,37],[4,36,16,4,37,17],[4,36,12,4,37,13],[2,86,68,2,87,69],[4,69,43,1,70,44],[6,43,19,2,44,20],[6,43,15,2,44,16],[4,101,81],[1,80,50,4,81,51],[4,50,22,4,51,23],[3,36,12,8,37,13],[2,116,92,2,117,93],[6,58,36,2,59,37],[4,46,20,6,47,21],[7,42,14,4,43,15],[4,133,107],[8,59,37,1,60,38],[8,44,20,4,45,21],[12,33,11,4,34,12],[3,145,115,1,146,116],[4,64,40,5,65,41],[11,36,16,5,37,17],[11,36,12,5,37,13],[5,109,87,1,110,88],[5,65,41,5,66,42],[5,54,24,7,55,25],[11,36,12,7,37,13],[5,122,98,1,123,99],[7,73,45,3,74,46],[15,43,19,2,44,20],[3,45,15,13,46,16],[1,135,107,5,136,108],[10,74,46,1,75,47],[1,50,22,15,51,23],[2,42,14,17,43,15],[5,150,120,1,151,121],[9,69,43,4,70,44],[17,50,22,1,51,23],[2,42,14,19,43,15],[3,141,113,4,142,114],[3,70,44,11,71,45],[17,47,21,4,48,22],[9,39,13,16,40,14],[3,135,107,5,136,108],[3,67,41,13,68,42],[15,54,24,5,55,25],[15,43,15,10,44,16],[4,144,116,4,145,117],[17,68,42],[17,50,22,6,51,23],[19,46,16,6,47,17],[2,139,111,7,140,112],[17,74,46],[7,54,24,16,55,25],[34,37,13],[4,151,121,5,152,122],[4,75,47,14,76,48],[11,54,24,14,55,25],[16,45,15,14,46,16],[6,147,117,4,148,118],[6,73,45,14,74,46],[11,54,24,16,55,25],[30,46,16,2,47,17],[8,132,106,4,133,107],[8,75,47,13,76,48],[7,54,24,22,55,25],[22,45,15,13,46,16],[10,142,114,2,143,115],[19,74,46,4,75,47],[28,50,22,6,51,23],[33,46,16,4,47,17],[8,152,122,4,153,123],[22,73,45,3,74,46],[8,53,23,26,54,24],[12,45,15,28,46,16],[3,147,117,10,148,118],[3,73,45,23,74,46],[4,54,24,31,55,25],[11,45,15,31,46,16],[7,146,116,7,147,117],[21,73,45,7,74,46],[1,53,23,37,54,24],[19,45,15,26,46,16],[5,145,115,10,146,116],[19,75,47,10,76,48],[15,54,24,25,55,25],[23,45,15,25,46,16],[13,145,115,3,146,116],[2,74,46,29,75,47],[42,54,24,1,55,25],[23,45,15,28,46,16],[17,145,115],[10,74,46,23,75,47],[10,54,24,35,55,25],[19,45,15,35,46,16],[17,145,115,1,146,116],[14,74,46,21,75,47],[29,54,24,19,55,25],[11,45,15,46,46,16],[13,145,115,6,146,116],[14,74,46,23,75,47],[44,54,24,7,55,25],[59,46,16,1,47,17],[12,151,121,7,152,122],[12,75,47,26,76,48],[39,54,24,14,55,25],[22,45,15,41,46,16],[6,151,121,14,152,122],[6,75,47,34,76,48],[46,54,24,10,55,25],[2,45,15,64,46,16],[17,152,122,4,153,123],[29,74,46,14,75,47],[49,54,24,10,55,25],[24,45,15,46,46,16],[4,152,122,18,153,123],[13,74,46,32,75,47],[48,54,24,14,55,25],[42,45,15,32,46,16],[20,147,117,4,148,118],[40,75,47,7,76,48],[43,54,24,22,55,25],[10,45,15,67,46,16],[19,148,118,6,149,119],[18,75,47,31,76,48],[34,54,24,34,55,25],[20,45,15,61,46,16]],r=function(t,r){var e={};return e.totalCount=t,e.dataCount=r,e},e={};return e.getRSBlocks=function(e,n){var o=function(r,e){switch(e){case g.L:return t[4*(r-1)+0];case g.M:return t[4*(r-1)+1];case g.Q:return t[4*(r-1)+2];case g.H:return t[4*(r-1)+3];default:return}}(e,n);if(void 0===o)throw"bad rs block @ typeNumber:"+e+"/errorCorrectionLevel:"+n;for(var i=o.length/3,a=[],u=0;u<i;u+=1)for(var f=o[3*u+0],c=o[3*u+1],l=o[3*u+2],h=0;h<f;h+=1)a.push(r(c,l));return a},e}(),b=function(){var t=[],r=0,e={getBuffer:function(){return t},getAt:function(r){var e=Math.floor(r/8);return 1==(t[e]>>>7-r%8&1)},put:function(t,r){for(var n=0;n<r;n+=1)e.putBit(1==(t>>>r-n-1&1))},getLengthInBits:function(){return r},putBit:function(e){var n=Math.floor(r/8);t.length<=n&&t.push(0),e&&(t[n]|=128>>>r%8),r+=1}};return e},M=function(t){var r=a,e=t,n={getMode:function(){return r},getLength:function(t){return e.length},write:function(t){for(var r=e,n=0;n+2<r.length;)t.put(o(r.substring(n,n+3)),10),n+=3;n<r.length&&(r.length-n==1?t.put(o(r.substring(n,n+1)),4):r.length-n==2&&t.put(o(r.substring(n,n+2)),7))}},o=function(t){for(var r=0,e=0;e<t.length;e+=1)r=10*r+i(t.charAt(e));return r},i=function(t){if("0"<=t&&t<="9")return t.charCodeAt(0)-"0".charCodeAt(0);throw"illegal char :"+t};return n},x=function(t){var r=u,e=t,n={getMode:function(){return r},getLength:function(t){return e.length},write:function(t){for(var r=e,n=0;n+1<r.length;)t.put(45*o(r.charAt(n))+o(r.charAt(n+1)),11),n+=2;n<r.length&&t.put(o(r.charAt(n)),6)}},o=function(t){if("0"<=t&&t<="9")return t.charCodeAt(0)-"0".charCodeAt(0);if("A"<=t&&t<="Z")return t.charCodeAt(0)-"A".charCodeAt(0)+10;switch(t){case" ":return 36;case"$":return 37;case"%":return 38;case"*":return 39;case"+":return 40;case"-":return 41;case".":return 42;case"/":return 43;case":":return 44;default:throw"illegal char :"+t}};return n},m=function(r){var e=f,n=t.stringToBytes(r),o={getMode:function(){return e},getLength:function(t){return n.length},write:function(t){for(var r=0;r<n.length;r+=1)t.put(n[r],8)}};return o},L=function(r){var e=c,n=t.stringToBytesFuncs.SJIS;if(!n)throw"sjis not supported.";!function(){var t=n("友");if(2!=t.length||38726!=(t[0]<<8|t[1]))throw"sjis not supported."}();var o=n(r),i={getMode:function(){return e},getLength:function(t){return~~(o.length/2)},write:function(t){for(var r=o,e=0;e+1<r.length;){var n=(255&r[e])<<8|255&r[e+1];if(33088<=n&&n<=40956)n-=33088;else{if(!(57408<=n&&n<=60351))throw"illegal char at "+(e+1)+"/"+n;n-=49472}n=192*(n>>>8&255)+(255&n),t.put(n,13),e+=2}if(e<r.length)throw"illegal char at "+(e+1)}};return i},D=function(){var t=[],r={writeByte:function(r){t.push(255&r)},writeShort:function(t){r.writeByte(t),r.writeByte(t>>>8)},writeBytes:function(t,e,n){e=e||0,n=n||t.length;for(var o=0;o<n;o+=1)r.writeByte(t[o+e])},writeString:function(t){for(var e=0;e<t.length;e+=1)r.writeByte(t.charCodeAt(e))},toByteArray:function(){return t},toString:function(){var r="";r+="[";for(var e=0;e<t.length;e+=1)e>0&&(r+=","),r+=t[e];return r+="]"}};return r},S=function(t){var r=t,e=0,n=0,o=0,i={read:function(){for(;o<8;){if(e>=r.length){if(0==o)return-1;throw"unexpected end of file./"+o}var t=r.charAt(e);if(e+=1,"="==t)return o=0,-1;t.match(/^\s$/)||(n=n<<6|a(t.charCodeAt(0)),o+=6)}var i=n>>>o-8&255;return o-=8,i}},a=function(t){if(65<=t&&t<=90)return t-65;if(97<=t&&t<=122)return t-97+26;if(48<=t&&t<=57)return t-48+52;if(43==t)return 62;if(47==t)return 63;throw"c:"+t};return i},I=function(t,r,e){for(var n=function(t,r){var e=t,n=r,o=new Array(t*r),i={setPixel:function(t,r,n){o[r*e+t]=n},write:function(t){t.writeString("GIF87a"),t.writeShort(e),t.writeShort(n),t.writeByte(128),t.writeByte(0),t.writeByte(0),t.writeByte(0),t.writeByte(0),t.writeByte(0),t.writeByte(255),t.writeByte(255),t.writeByte(255),t.writeString(","),t.writeShort(0),t.writeShort(0),t.writeShort(e),t.writeShort(n),t.writeByte(0);var r=a(2);t.writeByte(2);for(var o=0;r.length-o>255;)t.writeByte(255),t.writeBytes(r,o,255),o+=255;t.writeByte(r.length-o),t.writeBytes(r,o,r.length-o),t.writeByte(0),t.writeString(";")}},a=function(t){for(var r=1<<t,e=1+(1<<t),n=t+1,i=u(),a=0;a<r;a+=1)i.add(String.fromCharCode(a));i.add(String.fromCharCode(r)),i.add(String.fromCharCode(e));var f,c,g,l=D(),h=(f=l,c=0,g=0,{write:function(t,r){if(t>>>r!=0)throw"length over";for(;c+r>=8;)f.writeByte(255&(t<<c|g)),r-=8-c,t>>>=8-c,g=0,c=0;g|=t<<c,c+=r},flush:function(){c>0&&f.writeByte(g)}});h.write(r,n);var s=0,v=String.fromCharCode(o[s]);for(s+=1;s<o.length;){var d=String.fromCharCode(o[s]);s+=1,i.contains(v+d)?v+=d:(h.write(i.indexOf(v),n),i.size()<4095&&(i.size()==1<<n&&(n+=1),i.add(v+d)),v=d)}return h.write(i.indexOf(v),n),h.write(e,n),h.flush(),l.toByteArray()},u=function(){var t={},r=0,e={add:function(n){if(e.contains(n))throw"dup key:"+n;t[n]=r,r+=1},size:function(){return r},indexOf:function(r){return t[r]},contains:function(r){return void 0!==t[r]}};return e};return i}(t,r),o=0;o<r;o+=1)for(var i=0;i<t;i+=1)n.setPixel(i,o,e(i,o));var a=D();n.write(a);for(var u=function(){var t=0,r=0,e=0,n="",o={},i=function(t){n+=String.fromCharCode(a(63&t))},a=function(t){if(t<0);else{if(t<26)return 65+t;if(t<52)return t-26+97;if(t<62)return t-52+48;if(62==t)return 43;if(63==t)return 47}throw"n:"+t};return o.writeByte=function(n){for(t=t<<8|255&n,r+=8,e+=1;r>=6;)i(t>>>r-6),r-=6},o.flush=function(){if(r>0&&(i(t<<6-r),t=0,r=0),e%3!=0)for(var o=3-e%3,a=0;a<o;a+=1)n+="="},o.toString=function(){return n},o}(),f=a.toByteArray(),c=0;c<f.length;c+=1)u.writeByte(f[c]);return u.flush(),"data:image/gif;base64,"+u};return t}();qrcode.stringToBytesFuncs["UTF-8"]=function(t){return function(t){for(var r=[],e=0;e<t.length;e++){var n=t.charCodeAt(e);n<128?r.push(n):n<2048?r.push(192|n>>6,128|63&n):n<55296||n>=57344?r.push(224|n>>12,128|n>>6&63,128|63&n):(e++,n=65536+((1023&n)<<10|1023&t.charCodeAt(e)),r.push(240|n>>18,128|n>>12&63,128|n>>6&63,128|63&n))}return r}(t)},function(t){"function"==typeof define&&define.amd?define([],t):"object"==typeof exports&&(module.exports=t())}((function(){return qrcode}));
+</script>
+</head>
+<body>
+<div class="topbar"><span class="brand">Gamybos lyga</span><div class="row topr"><span class="chip" id="codeChip" hidden></span><div class="steps" id="steps"></div><button class="btn small" id="restartBtn" data-action="restart" hidden>Iš naujo</button></div></div>
+<div class="netbar" id="net" role="status" hidden></div>
+<main class="wrap" id="app"></main>
+
+<script id="engine">
+/* ====== ŽAIDIMO MODELIS ====== */
+const PRODUCTS=[
+  {id:'A',name:'Medinės kėdės',short:'Kėdės',ref:45,mat:3,labor:10,energy:1,elast:2.2,mkW:0.12,qW:0.3,base:3500,capCost:25,cap0:4000,
+   desc:'Masinė, pigi prekė. Pirkėjai labai jautrūs kainai.'},
+  {id:'B',name:'Valgomojo stalai',short:'Stalai',ref:140,mat:10,labor:30,energy:3,elast:1.6,mkW:0.2,qW:0.6,base:1700,capCost:60,cap0:2000,
+   desc:'Vidutinės klasės prekė. Svarbi ir kaina, ir kokybė.'},
+  {id:'C',name:'Išmanieji biuro stalai',short:'Išman. stalai',ref:480,mat:25,labor:110,energy:6,elast:1.0,mkW:0.3,qW:1.0,base:650,capCost:150,cap0:800,
+   desc:'Brangi prekė. Pardavimus lemia kokybė ir rinkodara.'}
+];
+const START={cash:400000,rawUnits:20000,rawPrice:4,credit:200000,overhead:150000,tax:0.15,depr:0.06,rawStore:0.03,fgStore:0.06,spill:0.6};
+const SAVING=[
+  {name:'Netaikoma',oh:1,temp:0,perm:0},
+  {name:'Saikinga: −12 % pastoviųjų sąnaudų, kokybė −3',oh:0.88,temp:3,perm:1},
+  {name:'Griežta: −25 % pastoviųjų sąnaudų, kokybė −8',oh:0.75,temp:8,perm:3}
+];
+const COLORS=['#2f6fb0','#d0612f','#2e8b57','#8e44ad','#c99a12','#16838f','#b03a6f','#6b7a89'];
+
+const STAGES=[
+ {title:'Stabili rinka',
+  story:['Jūsų komanda ką tik perėmė vadovavimą baldų gamybos įmonei. Ji gamina tris prekes: medines kėdes, valgomojo stalus ir išmaniuosius biuro stalus. Visos įmonės pradeda vienodomis sąlygomis: 400 000 € pinigų, 20 000 vnt. žaliavų ir tokia pat įranga.',
+         'Ekonomika auga apie 2 % per metus, nedarbas mažas, vartotojai pasitiki ateitimi. Žaliavų tiekimas stabilus, kainos įprastos.'],
+  news:['Analitikai perspėja: dėl logistikos sutrikimų Azijoje žaliavų kainos kitame etape gali pakilti 30–50 %.',
+        'Didėja susidomėjimas ergonomiškais darbo baldais, bet kol kas tai nedidelė rinkos dalis.',
+        'Įmonėms siūloma kredito linija iki 200 000 € (3 % palūkanų už etapą nuo panaudotos sumos).'],
+  econ:{rawPrice:4.0,energy:1.5,wage:1.00,interest:0.03,priceLevel:1.00,elast:1.0,mk:1.0,q:1.0,demand:{A:1.0,B:1.0,C:1.0}}},
+ {title:'Žaliavų šokas ir infliacija',
+  story:['Tiekimo grandinių sutrikimai pasitvirtino: medienos ir metalo kainos šoktelėjo 40 %, energija brango dėl šaltos žiemos. Infliacija pasiekė 7 %, darbuotojai reikalauja didesnių atlyginimų.',
+         'Vartotojai pradeda taupyti: dalis pirkėjų renkasi pigesnes kėdes, brangių biuro stalų paklausa mažėja. Rinkoje kainos kyla, todėl pirkėjai toleruoja apie 8 % aukštesnes kainas.'],
+  news:['Centrinis bankas didina palūkanas: kredito linija brangsta iki 4,5 % už etapą.',
+        'Darbo užmokestis išaugo 8 %.',
+        'Ekonomistai prognozuoja recesiją: kitame etape brangesnių baldų paklausa gali smarkiai kristi, o pirkėjai taps dar jautresni kainai.'],
+  econ:{rawPrice:5.6,energy:2.4,wage:1.08,interest:0.045,priceLevel:1.08,elast:1.1,mk:1.0,q:1.0,demand:{A:1.10,B:0.95,C:0.90}}},
+ {title:'Recesija',
+  story:['Šalis įžengė į recesiją: nedarbas pakilo iki 9 %, namų ūkiai atideda didesnius pirkinius. Žaliavos šiek tiek atpigo, bet išlieka brangesnės nei prieš krizę.',
+         'Pirkėjai itin jautrūs kainai, rinkodara veikia silpniau. Laimi tie, kurie pasiūlo geriausią kainos ir vertės santykį ir nesukaupia nereikalingų atsargų.'],
+  news:['Vyriausybė paskelbė: nuo kito etapo bus kompensuojama 50 % nuotolinio darbo vietų įrengimo išlaidų. Tikimasi išmaniųjų stalų paklausos šuolio.',
+        'Rinkos tyrimai rodo, kad atsigavus ekonomikai pirkėjai daugiau dėmesio skirs kokybei.',
+        'Palūkanos pasiekė 5 % už etapą.'],
+  econ:{rawPrice:5.0,energy:2.0,wage:1.10,interest:0.05,priceLevel:1.05,elast:1.35,mk:0.8,q:0.9,demand:{A:1.05,B:0.80,C:0.70}}},
+ {title:'Atsigavimas ir nuotolinio darbo bumas',
+  story:['Ekonomika atsigauna, o valstybės subsidija nuotolinio darbo vietoms sukėlė išmaniųjų biuro stalų paklausos bumą. Valgomojo stalų pardavimai taip pat auga.',
+         'Pirkėjai vėl vertina kokybę ir prekės ženklą, rinkodara veikia efektyviau. Tai paskutinis etapas: po jo sudaromas galutinis įmonių reitingas.'],
+  news:['Žaliavos pinga iki 4,40 € už vnt.',
+        'Darbo užmokestis jau 12 % didesnis nei žaidimo pradžioje.',
+        'Prastos kokybės gaminiai praranda pirkėjus greičiau nei anksčiau.'],
+  econ:{rawPrice:4.4,energy:1.7,wage:1.12,interest:0.04,priceLevel:1.10,elast:0.9,mk:1.25,q:1.4,demand:{A:0.95,B:1.10,C:1.70}}}
+];
+
+const nf0=new Intl.NumberFormat('lt-LT',{maximumFractionDigits:0});
+const nf1=new Intl.NumberFormat('lt-LT',{minimumFractionDigits:1,maximumFractionDigits:1});
+const nf2=new Intl.NumberFormat('lt-LT',{minimumFractionDigits:2,maximumFractionDigits:2});
+const fmtN=v=>nf0.format(Math.round(v||0));
+const fmtE=v=>nf0.format(Math.round(v||0))+' €';
+const fmtE2=v=>nf2.format(v||0)+' €';
+const fmtP=v=>(isFinite(v)?nf1.format(v*100):'–')+' %';
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const per1000=p=>{const v=1000/p.capCost;return Number.isInteger(v)?nf0.format(v):nf1.format(v);};
+const sumP=f=>PRODUCTS.reduce((s,p)=>s+f(p),0);
+
+function quality(c){return 50+45*(1-Math.exp(-c.cumRD/120000))-c.qPenalty;}
+function autoFactor(c){return 1-0.3*(1-Math.exp(-c.cumAuto/150000));}
+function rawDiscount(u){return u>=60000?0.9:u>=30000?0.95:1;}
+function convCost(p,c,e){return p.labor*e.wage*autoFactor(c)+p.energy*e.energy;}
+function matNeed(d){return sumP(p=>(d.prod[p.id]||0)*p.mat);}
+function fgValue(c){return sumP(p=>c.fg[p.id].value);}
+function equityOf(c){return c.cash+c.raw.value+fgValue(c)+c.equip;}
+function assetsOf(c){return Math.max(0,c.cash)+c.raw.value+fgValue(c)+c.equip;}
+
+function newCompany(name,ai,idx,style){
+  const fg={},cap={};PRODUCTS.forEach(p=>{fg[p.id]={units:0,value:0};cap[p.id]=p.cap0;});
+  return {name,ai,style:style||0,color:COLORS[idx%COLORS.length],cash:START.cash,
+    raw:{units:START.rawUnits,value:START.rawUnits*START.rawPrice},fg,cap,
+    equip:sumP(p=>p.cap0*p.capCost),cumAuto:0,cumRD:0,qPenalty:0,history:[],decision:null,submitted:false};
+}
+function blankDecision(){const d={price:{},prod:{},mk:{},capInv:{},rawBuy:0,auto:0,rd:0,saving:0};
+  PRODUCTS.forEach(p=>{d.price[p.id]=0;d.prod[p.id]=0;d.mk[p.id]=0;d.capInv[p.id]=0;});return d;}
+
+function defaultDecision(c,s){
+  const e=STAGES[s].econ,prev=c.decision;
+  const d=prev?JSON.parse(JSON.stringify(prev)):blankDecision();
+  PRODUCTS.forEach(p=>{
+    if(!prev){d.price[p.id]=Math.round(p.ref*e.priceLevel);d.prod[p.id]=Math.min(c.cap[p.id],p.base);d.mk[p.id]=10000;}
+    d.prod[p.id]=Math.min(d.prod[p.id],c.cap[p.id]);d.capInv[p.id]=0;
+  });
+  d.auto=0;d.rd=0;
+  d.rawBuy=Math.max(0,Math.ceil(matNeed(d)-c.raw.units));
+  return d;
+}
+
+function plan(c,d,e){
+  const rawCost=d.rawBuy*e.rawPrice*rawDiscount(d.rawBuy);
+  const conv=sumP(p=>d.prod[p.id]*convCost(p,c,e));
+  const capex=sumP(p=>d.capInv[p.id]);
+  const mk=sumP(p=>d.mk[p.id]);
+  const oh=START.overhead*SAVING[d.saving].oh;
+  const total=rawCost+conv+capex+d.auto+d.rd+mk+oh;
+  const rawAvg=(c.raw.units+d.rawBuy)>0?(c.raw.value+rawCost)/(c.raw.units+d.rawBuy):e.rawPrice;
+  return {rawCost,conv,capex,mk,oh,auto:d.auto,rd:d.rd,total,need:matNeed(d),rawAvg,
+    available:c.cash+START.credit,remaining:c.cash+START.credit-total,credit:Math.max(0,total-c.cash)};
+}
+function validate(c,d,e){
+  const errs=[],pl=plan(c,d,e);
+  PRODUCTS.forEach(p=>{
+    if(d.prod[p.id]>c.cap[p.id])errs.push(`${p.short}: gamyba viršija pajėgumą (${fmtN(c.cap[p.id])} vnt.).`);
+    if(d.price[p.id]<=0&&(d.prod[p.id]>0||c.fg[p.id].units>0))errs.push(`${p.short}: nurodykite pardavimo kainą.`);
+  });
+  if(pl.need>c.raw.units+d.rawBuy+0.001)errs.push(`Trūksta žaliavų: gamybai reikia ${fmtN(pl.need)} vnt., turėsite ${fmtN(c.raw.units+d.rawBuy)} vnt.`);
+  if(pl.remaining<0)errs.push(`Viršytas biudžetas ${fmtE(-pl.remaining)} (įskaitant 200 000 € kredito liniją).`);
+  return errs;
+}
+
+function aiDecide(c,s){
+  const e=STAGES[s].econ,st=c.style,d=blankDecision();
+  const pm=[0.94,1.0,1.07][st],mkb=[7000,12000,18000][st];
+  PRODUCTS.forEach(p=>{
+    const fc=p.base*e.demand[p.id];
+    d.price[p.id]=Math.round(p.ref*e.priceLevel*pm*(0.97+Math.random()*0.06)*2)/2;
+    const target=fc*(st===0?1.08:1)*(0.92+Math.random()*0.12)-c.fg[p.id].units;
+    d.prod[p.id]=Math.round(clamp(target,0,c.cap[p.id]));
+    d.mk[p.id]=Math.round(mkb*(p.id==='C'?1.3:1)*(0.8+Math.random()*0.4)/500)*500;
+    if(s<3){const gap=fc*1.05-c.cap[p.id];if(gap>0)d.capInv[p.id]=Math.round(gap*0.6*p.capCost/1000)*1000;}
+  });
+  if(s===2&&st>0)d.capInv.C=st===2?60000:30000;
+  d.auto=s<3?[10000,20000,10000][st]:0;
+  d.rd=s<3?[5000,10000,25000][st]:0;
+  d.saving=(s===2&&st===0)?1:0;
+  let buy=Math.max(0,matNeed(d)-c.raw.units);
+  if(s===0&&st===1)buy+=20000;
+  d.rawBuy=Math.ceil(buy);
+  const lim=c.cash+START.credit*0.6;
+  if(plan(c,d,e).total>lim){PRODUCTS.forEach(p=>d.capInv[p.id]=0);d.auto=0;d.rd=0;}
+  let guard=0;
+  while(plan(c,d,e).total>lim&&guard++<20){
+    PRODUCTS.forEach(p=>{d.prod[p.id]=Math.floor(d.prod[p.id]*0.9);d.mk[p.id]=Math.floor(d.mk[p.id]*0.9);});
+    d.rawBuy=Math.max(0,Math.ceil(matNeed(d)-c.raw.units));
+  }
+  return d;
+}
+
+function simulate(G){
+  const s=G.stage,e=STAGES[s].econ,comps=G.companies,n=comps.length;
+  comps.forEach(c=>{if(c.ai)c.decision=aiDecide(c,s);});
+  const ctx=comps.map(c=>{
+    const d=c.decision,pl=plan(c,d,e);
+    const x={c,d,pl,equityStart:equityOf(c),assetsStart:assetsOf(c),cashStart:c.cash,equipStart:c.equip,
+      rawStart:c.raw.units,fgStart:{},unitCost:{},produced:{},avail:{},demand:{},sold:{},lost:{},rev:{},cogs:{},attr:{}};
+    c.raw.units+=d.rawBuy;c.raw.value+=pl.rawCost;
+    const rawAvg=c.raw.units>0?c.raw.value/c.raw.units:e.rawPrice;
+    const used=pl.need;c.raw.units-=used;c.raw.value-=used*rawAvg;
+    if(c.raw.units<0.5){c.raw.units=0;c.raw.value=0;}
+    PRODUCTS.forEach(p=>{
+      x.fgStart[p.id]=c.fg[p.id].units;
+      const q=d.prod[p.id],uc=p.mat*rawAvg+convCost(p,c,e);
+      x.unitCost[p.id]=uc;x.produced[p.id]=q;
+      c.fg[p.id].units+=q;c.fg[p.id].value+=q*uc;
+      x.avail[p.id]=c.fg[p.id].units;
+    });
+    x.q=Math.max(10,quality(c)-SAVING[d.saving].temp);
+    return x;
+  });
+  const market={totalRev:0};
+  PRODUCTS.forEach(p=>{
+    const refP=p.ref*e.priceLevel;
+    ctx.forEach(x=>{x.demand[p.id]=0;x.sold[p.id]=0;x.attr[p.id]=0;});
+    const offer=ctx.filter(x=>x.avail[p.id]>0&&x.d.price[p.id]>0);
+    let D=0;
+    if(offer.length){
+      offer.forEach(x=>{
+        const pf=Math.pow(refP/x.d.price[p.id],p.elast*e.elast);
+        const mf=1+p.mkW*e.mk*Math.log(1+x.d.mk[p.id]/5000);
+        const qf=Math.pow(x.q/60,p.qW*e.q);
+        x.attr[p.id]=pf*mf*qf;
+      });
+      const avgP=offer.reduce((a,x)=>a+x.d.price[p.id],0)/offer.length;
+      const mpf=clamp(Math.pow(refP/avgP,0.5*p.elast*e.elast),0.3,1.8);
+      D=p.base*n*e.demand[p.id]*G.noise[s][p.id]*mpf;
+      const A=offer.reduce((a,x)=>a+x.attr[p.id],0);
+      offer.forEach(x=>{x.demand[p.id]=Math.round(D*x.attr[p.id]/A);x.sold[p.id]=Math.min(x.demand[p.id],x.avail[p.id]);});
+      let unmet=offer.reduce((a,x)=>a+Math.max(0,x.demand[p.id]-x.sold[p.id]),0)*START.spill;
+      for(let it=0;it<4&&unmet>=1;it++){
+        const rest=offer.filter(x=>x.avail[p.id]-x.sold[p.id]>0);if(!rest.length)break;
+        const Ar=rest.reduce((a,x)=>a+x.attr[p.id],0);let usedU=0;
+        rest.forEach(x=>{const add=Math.min(x.avail[p.id]-x.sold[p.id],Math.round(unmet*x.attr[p.id]/Ar));x.sold[p.id]+=add;usedU+=add;});
+        unmet-=usedU;if(usedU===0)break;
+      }
+    }
+    let units=0,rev=0;
+    ctx.forEach(x=>{
+      const c=x.c,f=c.fg[p.id],sold=x.sold[p.id];
+      const avg=f.units>0?f.value/f.units:0;
+      x.rev[p.id]=sold*x.d.price[p.id];x.cogs[p.id]=sold*avg;
+      f.units-=sold;f.value-=sold*avg;if(f.units<=0){f.units=0;f.value=0;}
+      x.lost[p.id]=Math.max(0,x.demand[p.id]-sold);
+      units+=sold;rev+=x.rev[p.id];
+    });
+    market[p.id]={units,rev,demand:Math.round(D),refP};market.totalRev+=rev;
+  });
+  ctx.forEach(x=>{
+    const c=x.c,d=x.d,pl=x.pl,r={};
+    r.revTotal=sumP(p=>x.rev[p.id]);r.cogsTotal=sumP(p=>x.cogs[p.id]);
+    r.gross=r.revTotal-r.cogsTotal;r.mk=pl.mk;r.oh=pl.oh;r.rd=d.rd;
+    r.dep=x.equipStart*START.depr;
+    r.storage=c.raw.value*START.rawStore+fgValue(c)*START.fgStore;
+    r.overdraft=Math.max(0,pl.total-x.cashStart);
+    r.interest=r.overdraft*e.interest;
+    r.pbt=r.gross-r.mk-r.oh-r.rd-r.dep-r.storage-r.interest;
+    r.tax=Math.max(0,r.pbt)*START.tax;r.np=r.pbt-r.tax;
+    c.cash=x.cashStart-pl.total+r.revTotal-r.storage-r.interest-r.tax;
+    c.equip=x.equipStart-r.dep+pl.capex+d.auto;
+    PRODUCTS.forEach(p=>{c.cap[p.id]+=Math.floor(d.capInv[p.id]/p.capCost);});
+    c.cumAuto+=d.auto;c.cumRD+=d.rd;c.qPenalty+=SAVING[d.saving].perm;
+    Object.assign(r,{stage:s,price:{...d.price},mkBy:{...d.mk},capInv:{...d.capInv},auto:d.auto,saving:d.saving,
+      rawBought:d.rawBuy,rawCost:pl.rawCost,rawUsed:pl.need,conv:pl.conv,capex:pl.capex,
+      produced:x.produced,unitCost:x.unitCost,fgStart:x.fgStart,avail:x.avail,demand:x.demand,sold:x.sold,lost:x.lost,rev:x.rev,cogs:x.cogs,
+      cashStart:x.cashStart,cashEnd:c.cash,rawUnits:c.raw.units,rawValue:c.raw.value,
+      fgEnd:JSON.parse(JSON.stringify(c.fg)),fgValue:fgValue(c),equip:c.equip,debt:Math.max(0,-c.cash),
+      assets:assetsOf(c),equity:equityOf(c),equityStart:x.equityStart,assetsStart:x.assetsStart,
+      quality:x.q,capNext:{...c.cap},autoNext:autoFactor(c),qualityNext:quality(c)});
+    r.roe=r.np/x.equityStart;r.roa=r.np/x.assetsStart;
+    r.grossMargin=r.revTotal?r.gross/r.revTotal:0;r.netMargin=r.revTotal?r.np/r.revTotal:0;
+    r.shareRev={};r.shareUnits={};
+    PRODUCTS.forEach(p=>{r.shareRev[p.id]=market[p.id].rev?x.rev[p.id]/market[p.id].rev:0;r.shareUnits[p.id]=market[p.id].units?x.sold[p.id]/market[p.id].units:0;});
+    r.shareTotal=market.totalRev?r.revTotal/market.totalRev:0;
+    c.history[s]=r;c.submitted=false;
+  });
+  G.markets[s]=market;
+}
+</script>
+
+<script>
+/* ====== SĄSAJA ====== */
+const app=document.getElementById('app');
+const KEY='gamybos-lyga-v1',MODEKEY='gamybos-lyga-mode',DRAFTKEY='gamybos-lyga-draft-';
+const MAXCO=8;
+let MODE=null;            // null | 'local' | 'host' | 'team'
+let G=null;
+let SETUP={teams:3,ai:1,names:['Komanda Alfa','Komanda Beta','Komanda Gama','Komanda Delta','Komanda Epsilon','Komanda Zeta']};
+let HOSTSETUP={ai:1};
+let JOIN={code:'',name:''};
+const AI_NAMES=[['Pigūs baldai (AI)',0],['Baldų fabrikas (AI)',1],['Premium forma (AI)',2]];
+const NET={db:null,me:null,ready:false,ok:false,hostGame:null,teamResume:null,msg:''};
+let PLAYERS={},unsubPlayers=null,unsubHost=null;
+const HOST={view:'main'};
+const TEAM={host:null,code:null,player:null,loaded:false,draft:null,draftKey:'',view:'main'};
+let NOTICE='',BUSY=false;
+/* Svetainės versija: naudojamas Firebase, o ne Claude saugykla */
+const SITE=typeof window.FIREBASE_CONFIG==='object'&&window.FIREBASE_CONFIG!==null;
+const CFG_OK=SITE&&typeof FIREBASE_CONFIG.apiKey==='string'&&FIREBASE_CONFIG.apiKey.length>10&&!/ĮRAŠYKITE/.test(JSON.stringify(FIREBASE_CONFIG));
+const URLCODE=(()=>{try{return (new URLSearchParams(location.search).get('kodas')||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,5);}catch(e){return '';}})();
+if(URLCODE)JOIN.code=URLCODE;
+function inviteUrl(code){return location.origin+location.pathname+'?kodas='+encodeURIComponent(code);}
+function inviteText(code){return `Kviečiame žaisti verslo žaidimą „Gamybos lyga“! Atidarykite nuorodą, įveskite komandos pavadinimą ir spauskite „Prisijungti“: ${inviteUrl(code)} (žaidimo kodas ${code})`;}
+
+function lsGet(k){try{return localStorage.getItem(k);}catch(e){return null;}}
+function lsSet(k,v){try{if(v==null)localStorage.removeItem(k);else localStorage.setItem(k,v);}catch(e){}}
+function save(){if(MODE==='local')lsSet(KEY,JSON.stringify(G));}
+function load(){try{const s=lsGet(KEY);if(s){const g=JSON.parse(s);if(g&&g.v===1)return g;}}catch(err){}return null;}
+function esc(s){return String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));}
+function toTop(){window.scrollTo({top:0,behavior:'instant'in window?'instant':'auto'});}
+function clone(o){return JSON.parse(JSON.stringify(o));}
+function compact(o){return JSON.parse(JSON.stringify(o,(k,v)=>typeof v==='number'?Math.round(v*1e4)/1e4:v));}
+function cleanName(s){return String(s||'').replace(/\s+/g,' ').trim().slice(0,28);}
+function genCode(){const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let s='';for(let i=0;i<5;i++)s+=A[Math.floor(Math.random()*A.length)];return s;}
+function withTimeout(p,ms=10000){return Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej({code:'timeout'}),ms))]);}
+function errText(e){
+  const c=e&&e.code;
+  if(c==='invalid_argument')return 'Nepavyko išsaugoti: jūsų paskyra šiame puslapyje negali rašyti duomenų. Moderatorius turi suteikti prieigą bent „Contributor“ lygiu.';
+  if(c==='permission-denied')return 'Žaidimo serveris atmetė veiksmą. Patikrinkite, ar Firebase taisyklės įklijuotos taip, kaip nurodyta instrukcijoje.';
+  if(c==='unavailable'||c==='deadline-exceeded')return 'Nėra ryšio su žaidimo serveriu. Patikrinkite interneto ryšį.';
+  if(c==='auth/operation-not-allowed'||c==='auth/admin-restricted-operation')return 'Firebase projekte neįjungtas anoniminis prisijungimas (Authentication → Sign-in method → Anonymous).';
+  if(c==='quota_exceeded')return 'Žaidimo duomenų saugykla pilna. Moderatorius turėtų baigti senus žaidimus.';
+  if(c==='timeout')return 'Nepavyksta pasiekti žaidimo duomenų. Patikrinkite interneto ryšį ir bandykite dar kartą.';
+  if(c==='revoked')return 'Prieiga prie žaidimo duomenų nutraukta.';
+  return 'Ryšio klaida. Bandykite dar kartą.';
+}
+function setNet(m){NET.msg=m||'';const el=document.getElementById('net');if(el){el.hidden=!NET.msg;el.textContent=NET.msg;}}
+function armed(b,label){
+  if(b.dataset.armed)return true;
+  b.dataset.armed='1';b.dataset.label=b.textContent;b.textContent=label;
+  setTimeout(()=>{if(b.isConnected&&b.dataset.armed){delete b.dataset.armed;b.textContent=b.dataset.label;}},5000);
+  return false;
+}
+
+/* ---------- Bendras viršus ---------- */
+function renderTop(){
+  const el=document.getElementById('steps'),btn=document.getElementById('restartBtn'),chip=document.getElementById('codeChip');
+  const inGame=G&&G.phase&&G.phase!=='lobby'&&G.companies&&G.companies.length;
+  let h='';
+  if(inGame)for(let i=0;i<4;i++){const cls=G.phase==='final'||i<G.stage||(i===G.stage&&G.phase==='results')?'done':i===G.stage?'now':'';h+=`<span class="${cls}" title="${i+1} etapas"></span>`;}
+  el.innerHTML=h;
+  const code=MODE==='host'&&G?G.code:MODE==='team'?TEAM.code:null;
+  chip.hidden=!code;chip.textContent=code?`${MODE==='host'?'Moderatorius':'Komanda'}: ${code}`:'';
+  btn.hidden=!MODE;
+  btn.textContent=MODE==='host'?'Baigti žaidimą':MODE==='team'?'Išeiti':'Iš naujo';
+  delete btn.dataset.armed;
+}
+function render(){
+  renderTop();setNet(NET.msg);
+  if(MODE==='host')return renderHost();
+  if(MODE==='team')return renderTeam();
+  if(MODE==='local'&&G)return ({intro:()=>renderIntro(`<button class="btn primary" data-action="toDecide">Priimti sprendimus</button>`),decide:renderLocalDecide,results:renderResults,final:renderFinal})[G.phase]();
+  renderLanding();
+}
+
+/* ---------- Pradžios ekranas ---------- */
+function renderLanding(){
+  const total=SETUP.teams+SETUP.ai;
+  const lg=load();
+  let names='';for(let i=0;i<SETUP.teams;i++)names+=`<label class="fld"><span>${i+1}-osios komandos pavadinimas</span><input data-name="${i}" value="${esc(SETUP.names[i])}" maxlength="28"></label>`;
+  const netNote=!NET.ready?`<p class="small muted">Jungiamasi prie žaidimo serverio…</p>`:
+    NET.ok?'':!SITE?`<div class="alert warn">Žaidimas su moderatoriumi veikia tik atidarius puslapį claude.ai, prisijungus prie savo paskyros.</div>`:
+    !CFG_OK?`<div class="alert warn">Svetainė dar nesujungta su Firebase. Įrašykite savo projekto nustatymus į failą firebase-config.js (žr. instrukciją).</div>`:
+    `<div class="alert warn">${esc(NET.err||'Nepavyko prisijungti prie žaidimo serverio. Patikrinkite interneto ryšį ir perkraukite puslapį.')}</div>`;
+  const dis=!NET.ok||BUSY?'disabled':'';
+  const hg=NET.hostGame,tr=NET.teamResume;
+  if(URLCODE){
+    app.innerHTML=`
+    <section class="board"><div class="tape"></div><div class="inner lobby">
+      <div><div class="of">Kvietimas į verslo žaidimą</div><h2>Gamybos lyga</h2></div>
+      <p class="meta">Jūsų komanda valdys baldų gamybos įmonę ir per 4 etapus konkuruos su kitomis komandomis. Prisijungti paskyros nereikia.</p></div></section>
+    ${NOTICE?`<div class="alert bad">${esc(NOTICE)}</div>`:''}
+    <section class="card">
+      <h2>Prisijungti prie žaidimo</h2>
+      ${netNote}
+      ${tr&&tr.code===URLCODE?`<div class="alert good">Jūsų komanda „${esc(tr.name)}“ jau prisijungusi.<br><button class="btn small" style="margin-top:8px" data-action="teamResume" ${dis}>Grįžti į žaidimą</button></div>`:''}
+      <label class="fld"><span>Žaidimo kodas</span><input data-join="code" value="${esc(JOIN.code)}" maxlength="5" autocomplete="off" autocapitalize="characters" style="text-transform:uppercase;letter-spacing:.15em;font-weight:700"></label>
+      <label class="fld"><span>Komandos pavadinimas</span><input data-join="name" value="${esc(JOIN.name)}" maxlength="28" placeholder="Pvz. Vilkai"></label>
+      <button class="btn primary" data-action="join" ${dis}>Prisijungti</button>
+    </section>
+    ${rulesHTML()}`;
+    return;
+  }
+  app.innerHTML=`
+  <section class="hero">
+    <h1>Gamybos lyga</h1>
+    <p class="lead">Verslo imitacinis žaidimas komandoms. Kiekviena komanda valdo baldų gamybos įmonę, gaminančią kėdes, valgomojo stalus ir išmaniuosius biuro stalus. Per 4 etapus keisis ekonomika, žaliavų kainos ir pirkėjų elgsena, o komandos konkuruos dėl tų pačių pirkėjų.</p>
+  </section>
+  ${NOTICE?`<div class="alert bad">${esc(NOTICE)}</div>`:''}
+  <div class="grid">
+    <section class="card">
+      <h2>Vesti žaidimą</h2>
+      <p class="small muted">Moderatorius sukuria žaidimą ir gauna kodą. Komandos prisijungia savo įrenginiuose, o moderatorius valdo etapus ir skaičiuoja rezultatus.</p>
+      ${netNote}
+      ${hg&&hg.code?`<div class="alert good">Turite nebaigtą žaidimą ${esc(hg.code)}.<br><button class="btn small" style="margin-top:8px" data-action="hostResume" ${dis}>Tęsti žaidimą ${esc(hg.code)}</button></div>`:''}
+      <label class="fld"><span>Kompiuterio valdomi konkurentai</span>
+        <select data-hostai>${[0,1,2,3].map(v=>`<option ${v===HOSTSETUP.ai?'selected':''}>${v}</option>`).join('')}</select>
+        <span class="hint">Įmonės su skirtingomis strategijomis: pigių kainų, subalansuota ir premium.</span></label>
+      <button class="btn primary" data-action="hostCreate" ${dis}>${hg&&hg.code?'Kurti naują žaidimą':'Sukurti žaidimą'}</button>
+    </section>
+    <section class="card">
+      <h2>Prisijungti prie žaidimo</h2>
+      <p class="small muted">Įveskite moderatoriaus pateiktą kodą ir savo komandos pavadinimą.</p>
+      ${NET.ready&&!NET.ok?'':netNote}
+      ${tr&&tr.code?`<div class="alert good">Esate žaidime ${esc(tr.code)} kaip „${esc(tr.name)}“.<br><button class="btn small" style="margin-top:8px" data-action="teamResume" ${dis}>Grįžti į žaidimą</button></div>`:''}
+      <label class="fld"><span>Žaidimo kodas</span><input data-join="code" value="${esc(JOIN.code)}" maxlength="5" autocomplete="off" autocapitalize="characters" style="text-transform:uppercase;letter-spacing:.15em;font-weight:700"></label>
+      <label class="fld"><span>Komandos pavadinimas</span><input data-join="name" value="${esc(JOIN.name)}" maxlength="28"></label>
+      <button class="btn primary" data-action="join" ${dis}>Prisijungti</button>
+    </section>
+  </div>
+  <details class="card rules">
+    <summary>Žaisti viename įrenginyje be moderatoriaus</summary>
+    <p class="small muted" style="margin-top:10px">Komandos paeiliui įveda sprendimus tame pačiame įrenginyje. Pateikti sprendimai paslepiami.</p>
+    ${lg?`<p><button class="btn small" data-action="localResume">Tęsti išsaugotą žaidimą</button></p>`:''}
+    <label class="fld"><span>Žaidėjų komandų skaičius</span>
+      <select data-setup="teams">${[1,2,3,4,5,6].map(v=>`<option ${v===SETUP.teams?'selected':''}>${v}</option>`).join('')}</select></label>
+    ${names}
+    <label class="fld"><span>Kompiuterio valdomi konkurentai</span>
+      <select data-setup="ai">${[0,1,2,3].map(v=>`<option ${v===SETUP.ai?'selected':''}>${v}</option>`).join('')}</select></label>
+    <p class="small ${total<2?'':'muted'}">${total<2?'Reikia bent 2 įmonių, kad būtų konkurencija.':`Rinkoje konkuruos ${total} įmonės.`}</p>
+    <button class="btn" data-action="start" ${total<2?'disabled':''}>Pradėti žaidimą šiame įrenginyje</button>
+  </details>
+  ${rulesHTML()}`;
+}
+function rulesHTML(){
+  return `<details class="card rules"><summary>Žaidimo taisyklės ir skaičiavimo logika</summary>
+  <h3>Kaip žaidžiama su moderatoriumi</h3>
+  <ul class="notes">
+   <li>Moderatorius sukuria žaidimą ir pasako komandoms 5 simbolių kodą bei šio puslapio nuorodą.</li>
+   <li>Kiekviena komanda savo įrenginyje pasirenka „Prisijungti prie žaidimo“ ir įveda kodą.</li>
+   <li>Moderatorius pradeda žaidimą, atveria sprendimų priėmimą ir mato, kurios komandos jau pateikė sprendimus.</li>
+   <li>Rezultatus skaičiuoja moderatorius. Jei komanda sprendimų nepateikė, jai naudojami ankstesnio etapo sprendimai.</li>
+   <li>Kiekviena komanda mato savo detalią finansinę ataskaitą, o įmonių palyginimą ir rinkos dalis mato visi.</li>
+  </ul>
+  <h3>Įmonė ir prekės</h3>
+  <div class="tscroll"><table class="full"><thead><tr><th>Prekė</th><th>Bazinė kaina</th><th>Žaliavų, vnt.</th><th>Darbas</th><th>Energija, vnt.</th><th>Pradinis pajėgumas</th><th>1 vnt. pajėgumo kaina</th><th>1 000 € investicijų</th></tr></thead><tbody>
+  ${PRODUCTS.map(p=>`<tr><td>${p.id}. ${p.name}</td><td>${fmtE(p.ref)}</td><td>${p.mat}</td><td>${fmtE(p.labor)}</td><td>${p.energy}</td><td>${fmtN(p.cap0)}</td><td>${fmtE(p.capCost)}</td><td>+${per1000(p)} vnt.</td></tr>`).join('')}
+  </tbody></table></div>
+  <p class="small muted" style="margin-top:6px">${PRODUCTS.map(p=>`<b>${p.id}</b>: ${p.desc}`).join(' ')}</p>
+  <h3>Sprendimai kiekviename etape</h3>
+  <ul class="notes">
+   <li><b>Kaina ir gamybos kiekis</b> kiekvienai prekei. Gamyba ribojama įrangos pajėgumu ir turimomis žaliavomis.</li>
+   <li><b>Marketingas</b> kiekvienai prekei. Veikia iš karto, bet kiekvienas papildomas euras duoda vis mažiau.</li>
+   <li><b>Investicijos į įrangą</b> (pajėgumus): 1 000 € prideda ${PRODUCTS.map(p=>`${p.short.toLowerCase()} ${per1000(p)} vnt.`).join(', ')} per etapą. Pajėgumas padidėja nuo kito etapo, todėl paskutiniame etape investicijos gamybai nebepadeda.</li>
+   <li><b>Automatizacija</b> mažina darbo sąnaudas iki 30 %, <b>kokybė / TPV</b> kelia kokybės indeksą. Abu veikia nuo kito etapo.</li>
+   <li><b>Žaliavų pirkimas</b> dabartine kaina. Nuo 30 000 vnt. taikoma 5 %, nuo 60 000 vnt. 10 % nuolaida. Žaliavas galima kaupti ateičiai.</li>
+   <li><b>Kaštų taupymas</b> mažina pastoviąsias sąnaudas (150 000 € per etapą), bet blogina kokybę.</li>
+  </ul>
+  <h3>Biudžetas</h3>
+  <p class="small">Visos etapo išlaidos (žaliavos, gamyba, investicijos, marketingas, pastoviosios sąnaudos) negali viršyti turimų pinigų ir 200 000 € kredito linijos. Už panaudotą kreditą mokamos palūkanos. Pajamos gaunamos etapo pabaigoje.</p>
+  <h3>Rinka</h3>
+  <p class="small">Kiekvienos prekės paklausą lemia ekonominė situacija ir vidutinė rinkos kaina. Ji dalijama įmonėms pagal patrauklumą: mažesnė kaina, didesnis marketingas ir aukštesnė kokybė didina dalį. Jei įmonei pritrūksta prekių, 60 % neįvykdytos paklausos pereina konkurentams, kurie turi atsargų. Neparduotos prekės lieka sandėlyje (6 % jų vertės per etapą), žaliavų saugojimas kainuoja 3 %.</p>
+  <h3>Rezultatai</h3>
+  <p class="small">Po etapo skaičiuojama pelno ataskaita, savikaina (vidutiniu svertiniu metodu), atsargos, balansas, pelningumas, kapitalo grąža (ROE), turto grąža (ROA) ir rinkos dalys. Pelno mokestis 15 %, įrangos nusidėvėjimas 6 % per etapą. Laimi įmonė, kurios nuosavas kapitalas po 4 etapo didžiausias.</p>
+  </details>`;
+}
+function newNoise(){return STAGES.map(()=>{const o={};PRODUCTS.forEach(p=>o[p.id]=0.95+Math.random()*0.1);return o;});}
+function startLocal(){
+  const comps=[];let i=0;
+  for(let t=0;t<SETUP.teams;t++)comps.push(newCompany(cleanName(SETUP.names[t])||`Komanda ${t+1}`,false,i++));
+  for(let a=0;a<SETUP.ai;a++)comps.push(newCompany(AI_NAMES[a][0],true,i++,AI_NAMES[a][1]));
+  G={v:1,phase:'intro',stage:0,sel:0,companies:comps,noise:newNoise(),markets:[]};
+  comps.forEach(c=>{if(!c.ai)c.decision=defaultDecision(c,0);});
+  MODE='local';lsSet(MODEKEY,'local');save();toTop();render();
+}
+
+/* ---------- Etapo aprašymas ---------- */
+function boardHTML(sub){
+  const st=STAGES[G.stage];
+  return `<section class="board"><div class="tape"></div><div class="inner">
+    <div class="num">${G.stage+1}</div>
+    <div><div class="of">${sub||`Etapas ${G.stage+1} iš 4`}</div><h2>${st.title}</h2></div></div></section>`;
+}
+function delta(cur,prev,lowerGood){
+  if(prev==null||cur===prev)return '';
+  const up=cur>prev,ch=(cur/prev-1)*100;
+  const cls=(up&&!lowerGood)||(!up&&lowerGood)?'delta-down':'delta-up';
+  return ` <span class="${cls}">${up?'▲':'▼'} ${nf0.format(Math.abs(ch))} %</span>`;
+}
+function renderIntro(actions){
+  const st=STAGES[G.stage],e=st.econ,pe=G.stage>0?STAGES[G.stage-1].econ:null;
+  const n=G.companies.length;
+  app.innerHTML=`${boardHTML()}
+  <section class="card">
+    <h3>Situacija</h3>
+    ${st.story.map(t=>`<p>${t}</p>`).join('')}
+    <h3 style="margin-top:14px">Rinkos naujienos</h3>
+    <ul class="news">${st.news.map(t=>`<li>${t}</li>`).join('')}</ul>
+  </section>
+  <section class="card">
+    <h3>Ekonominė aplinka</h3>
+    <div class="indicators">
+      <div class="ind"><span class="lbl">Žaliavų kaina</span><b>${fmtE2(e.rawPrice)}</b>${delta(e.rawPrice,pe&&pe.rawPrice,true)}</div>
+      <div class="ind"><span class="lbl">Energija, už vnt.</span><b>${fmtE2(e.energy)}</b>${delta(e.energy,pe&&pe.energy,true)}</div>
+      <div class="ind"><span class="lbl">Darbo užmokesčio indeksas</span><b>${nf0.format(e.wage*100)}</b>${delta(e.wage,pe&&pe.wage,true)}</div>
+      <div class="ind"><span class="lbl">Kredito palūkanos per etapą</span><b>${nf1.format(e.interest*100)} %</b></div>
+      <div class="ind"><span class="lbl">Rinkos kainų lygis</span><b>${nf0.format(e.priceLevel*100)} %</b></div>
+      <div class="ind"><span class="lbl">Pirkėjų jautrumas kainai</span><b>${e.elast>1.15?'Labai didelis':e.elast>1.02?'Padidėjęs':e.elast<0.95?'Mažesnis':'Įprastas'}</b></div>
+    </div>
+    <h3 style="margin-top:16px">Paklausos prognozė</h3>
+    <div class="tscroll"><table class="full"><thead><tr><th>Prekė</th><th>Paklausos indeksas</th><th>Vienai įmonei*</th><th>Bazinė kaina</th></tr></thead><tbody>
+    ${PRODUCTS.map(p=>`<tr><td>${p.id}. ${p.short}</td><td>${nf0.format(e.demand[p.id]*100)} %${pe?delta(e.demand[p.id],pe.demand[p.id],false):''}</td><td>~${fmtN(p.base*e.demand[p.id])} vnt.</td><td>${fmtE(p.ref*e.priceLevel)}</td></tr>`).join('')}
+    </tbody></table></div>
+    <p class="small muted" style="margin-top:6px">*Kai visos ${n} įmonės taiko panašias kainas. Tikroji paklausa gali svyruoti ±5 %, o jūsų dalis priklauso nuo sprendimų.</p>
+  </section>
+  <div class="row">${actions||''}</div>`;
+}
+
+/* ---------- Sprendimų forma ---------- */
+function field(label,path,val,opts={}){
+  return `<label class="fld"><span>${label}</span><input type="number" inputmode="decimal" min="0" step="${opts.step||1}" data-path="${path}" value="${val}">${opts.hint||opts.hintId?`<span class="hint" ${opts.hintId?`data-hint="${opts.hintId}"`:''}>${opts.hint||''}</span>`:''}</label>`;
+}
+function decisionFormHTML(c,d,submitLabel){
+  const e=STAGES[G.stage].econ,q=quality(c),af=autoFactor(c);
+  return `
+    <section class="card">
+      <div class="row"><span class="dot" style="background:${c.color}"></span><h3 style="margin:0">${esc(c.name)}</h3></div>
+      <div class="indicators" style="margin-top:10px">
+        <div class="ind"><span class="lbl">Pinigai</span><b>${fmtE(c.cash)}</b></div>
+        <div class="ind"><span class="lbl">Žaliavos sandėlyje</span><b>${fmtN(c.raw.units)} vnt.</b></div>
+        <div class="ind"><span class="lbl">Kokybės indeksas</span><b>${nf0.format(q)}</b></div>
+        <div class="ind"><span class="lbl">Darbo sąnaudos dėl automatizacijos</span><b>${nf0.format(af*100)} %</b></div>
+      </div>
+    </section>
+    <div class="grid">
+    ${PRODUCTS.map(p=>`
+      <section class="card">
+        <div class="prod-h"><span class="tag">${p.id}</span><div><h3>${p.name}</h3><p class="small muted" style="margin:0">${p.desc}</p></div></div>
+        <div class="facts">
+          <div><span>Bazinė rinkos kaina</span><b>${fmtE(p.ref*e.priceLevel)}</b></div>
+          <div><span>Gatavų prekių sandėlyje</span><b>${fmtN(c.fg[p.id].units)} vnt.</b></div>
+          <div><span>Numatoma vnt. savikaina</span><b data-uc="${p.id}">–</b></div>
+          <div><span>Pajėgumas šiame etape</span><b>${fmtN(c.cap[p.id])} vnt.</b></div>
+          <div><span>Pajėgumas kitame etape</span><b data-capnext="${p.id}">–</b></div>
+        </div>
+        ${field('Pardavimo kaina, € už vnt.',`price.${p.id}`,d.price[p.id],{step:0.5})}
+        ${field('Gamybos kiekis, vnt.',`prod.${p.id}`,d.prod[p.id],{step:50,hint:`Didžiausias: ${fmtN(c.cap[p.id])} vnt.`})}
+        ${field('Marketingas, €',`mk.${p.id}`,d.mk[p.id],{step:1000})}
+        ${field('Investicija į įrangą, €',`capInv.${p.id}`,d.capInv[p.id],{step:5000,hint:'',hintId:'cap'+p.id})}
+      </section>`).join('')}
+    </div>
+    <div class="grid">
+      <section class="card">
+        <h3>Žaliavos</h3>
+        <div class="facts" data-rawinfo></div>
+        ${field(`Pirkti žaliavų, vnt. (${fmtE2(e.rawPrice)} už vnt.)`,'rawBuy',d.rawBuy,{step:500,hint:'Nuolaida: 5 % nuo 30 000 vnt., 10 % nuo 60 000 vnt.'})}
+        <button class="btn small" data-action="buyMissing">Pirkti tik trūkstamą kiekį</button>
+      </section>
+      <section class="card">
+        <h3>Ilgalaikės investicijos ir kaštai</h3>
+        ${field('Automatizacija, €','auto',d.auto,{step:5000,hint:'Mažina darbo sąnaudas nuo kito etapo.'})}
+        ${field('Kokybė ir TPV, €','rd',d.rd,{step:5000,hint:'Kelia kokybės indeksą nuo kito etapo.'})}
+        <label class="fld"><span>Kaštų taupymo programa</span>
+          <select data-path="saving">${SAVING.map((o,i)=>`<option value="${i}" ${+d.saving===i?'selected':''}>${o.name}</option>`).join('')}</select></label>
+      </section>
+    </div>
+    <section class="card budget"><h3>Etapo biudžetas</h3><div data-budget></div><div data-errors></div></section>
+    <div class="dock"><div class="row"><div><div class="small muted">Biudžeto likutis</div><div class="rem" data-rem>–</div></div>
+      <button class="btn primary right" data-action="submit" ${BUSY?'disabled':''}>${submitLabel||'Patvirtinti sprendimus'}</button></div></div>`;
+}
+function editing(){
+  if(MODE==='local'&&G&&G.phase==='decide'){const c=G.companies[G.sel];return {c,d:c.decision};}
+  if(MODE==='team'&&G&&G.phase==='decide'&&TEAM.draft){const c=myCo();if(c)return {c,d:TEAM.draft};}
+  return null;
+}
+function updateSummary(){
+  const ed=editing();if(!ed||!app.querySelector('[data-budget]'))return;
+  const {c,d}=ed,e=STAGES[G.stage].econ;
+  const pl=plan(c,d,e),errs=validate(c,d,e);
+  PRODUCTS.forEach(p=>{
+    const uc=p.mat*pl.rawAvg+convCost(p,c,e);
+    const el=app.querySelector(`[data-uc="${p.id}"]`);if(el)el.textContent=fmtE2(uc);
+    const h=app.querySelector(`[data-hint="cap${p.id}"]`);
+    const add=Math.floor(d.capInv[p.id]/p.capCost);
+    if(h)h.innerHTML=`Kiekvieni 1 000 € prideda ${per1000(p)} vnt. pajėgumo (${fmtE(p.capCost)} už 1 vnt.).<br>`+
+      (add>0?`Po investicijos: <b>${fmtN(c.cap[p.id])} → ${fmtN(c.cap[p.id]+add)} vnt.</b> (+${fmtN(add)} vnt.). Įranga pradės veikti nuo kito etapo.`:'Nauja įranga pradeda veikti nuo kito etapo.')+
+      (G.stage===3&&add>0?' <b>Tai paskutinis etapas, todėl ši įranga gamyboje nebebus panaudota.</b>':'');
+    const cn=app.querySelector(`[data-capnext="${p.id}"]`);
+    if(cn)cn.textContent=`${fmtN(c.cap[p.id]+add)} vnt.`+(add>0?` (+${fmtN(add)})`:'');
+    const inp=app.querySelector(`[data-path="prod.${p.id}"]`);if(inp)inp.classList.toggle('err',d.prod[p.id]>c.cap[p.id]);
+  });
+  const missing=Math.max(0,pl.need-c.raw.units);
+  const ri=app.querySelector('[data-rawinfo]');
+  if(ri)ri.innerHTML=`<div><span>Sandėlyje</span><b>${fmtN(c.raw.units)} vnt.</b></div><div><span>Reikia gamybai</span><b>${fmtN(pl.need)} vnt.</b></div><div><span>Trūksta</span><b>${fmtN(missing)} vnt.</b></div><div><span>Liks po gamybos</span><b>${fmtN(Math.max(0,c.raw.units+d.rawBuy-pl.need))} vnt.</b></div>`;
+  const rows=[['Žaliavų pirkimas'+(rawDiscount(d.rawBuy)<1?` (−${nf0.format((1-rawDiscount(d.rawBuy))*100)} %)`:''),pl.rawCost],['Gamybos darbo ir energijos sąnaudos',pl.conv],['Investicijos į įrangą',pl.capex],['Automatizacija',pl.auto],['Kokybė ir TPV',pl.rd],['Marketingas',pl.mk],['Pastoviosios sąnaudos',pl.oh]];
+  app.querySelector('[data-budget]').innerHTML=`<div class="tscroll"><table class="full"><tbody>
+    <tr><td>Turimi pinigai</td><td>${fmtE(c.cash)}</td></tr><tr><td>Kredito linija</td><td>${fmtE(START.credit)}</td></tr>
+    ${rows.map(r=>`<tr><td class="muted">− ${r[0]}</td><td>${fmtE(r[1])}</td></tr>`).join('')}
+    <tr class="total"><td>Likutis</td><td class="${pl.remaining<0?'neg':''}">${fmtE(pl.remaining)}</td></tr></tbody></table></div>`;
+  let notes='';
+  if(errs.length)notes+=`<div class="alert bad"><ul>${errs.map(x=>`<li>${x}</li>`).join('')}</ul></div>`;
+  if(pl.credit>0&&pl.remaining>=0)notes+=`<div class="alert warn">Bus panaudota ${fmtE(pl.credit)} kredito. Palūkanos ≈ ${fmtE(pl.credit*e.interest)}.</div>`;
+  app.querySelector('[data-errors]').innerHTML=notes;
+  const rem=app.querySelector('[data-rem]');rem.textContent=fmtE(pl.remaining);rem.style.color=pl.remaining<0?'var(--bad)':'';
+  app.querySelector('[data-action="submit"]').disabled=errs.length>0||BUSY;
+}
+function setPath(obj,path,val){const k=path.split('.');if(k.length===1)obj[k[0]]=val;else obj[k[0]][k[1]]=val;}
+function sanitize(x){
+  const d=blankDecision(),n=v=>Math.max(0,+v||0);
+  if(!x||typeof x!=='object')return null;
+  PRODUCTS.forEach(p=>{d.price[p.id]=n(x.price&&x.price[p.id]);d.prod[p.id]=Math.floor(n(x.prod&&x.prod[p.id]));d.mk[p.id]=Math.floor(n(x.mk&&x.mk[p.id]));d.capInv[p.id]=Math.floor(n(x.capInv&&x.capInv[p.id]));});
+  d.rawBuy=Math.floor(n(x.rawBuy));d.auto=Math.floor(n(x.auto));d.rd=Math.floor(n(x.rd));d.saving=clamp(Math.floor(n(x.saving)),0,2);
+  return d;
+}
+
+/* ---------- Vietinis režimas ---------- */
+function humans(){return G.companies.map((c,i)=>({c,i})).filter(o=>!o.c.ai);}
+function renderLocalDecide(){
+  const hs=humans();
+  if(G.companies[G.sel]?.ai||!G.companies[G.sel])G.sel=hs[0].i;
+  const c=G.companies[G.sel];
+  const allIn=hs.every(o=>o.c.submitted);
+  const pills=hs.map(o=>`<button class="pill ${o.i===G.sel?'on':''}" data-action="sel" data-i="${o.i}"><span class="dot" style="background:${o.c.color}"></span>${esc(o.c.name)}${o.c.submitted?' <span class="ok">✓</span>':''}</button>`).join('');
+  const body=c.submitted?`<section class="card"><div class="alert good">Komandos „${esc(c.name)}“ sprendimai pateikti ir paslėpti.</div>
+      <p class="small muted">Perduokite įrenginį kitai komandai. Jei reikia, sprendimus galima pakeisti, kol nepaskaičiuoti rezultatai.</p>
+      <button class="btn" data-action="edit">Keisti sprendimus</button></section>`:decisionFormHTML(c,c.decision);
+  app.innerHTML=`${boardHTML('Sprendimų priėmimas')}
+    <div class="teams">${pills}</div>
+    ${body}
+    ${allIn?`<section class="card"><div class="alert good">Visos komandos pateikė sprendimus.</div>
+      <button class="btn primary" data-action="simulate">Skaičiuoti ${G.stage+1} etapo rezultatus</button></section>`:
+      `<p class="small muted">Rezultatus bus galima skaičiuoti, kai sprendimus pateiks visos komandos.${G.companies.some(x=>x.ai)?' Kompiuterio įmonės sprendžia automatiškai.':''}</p>`}
+    <p><button class="btn small" data-action="toIntro">Grįžti į etapo aprašymą</button></p>`;
+  if(!c.submitted)updateSummary();
+}
+
+/* ---------- Moderatorius ---------- */
+let hostWriting=false,hostDirty=false;
+async function saveHost(){
+  if(!NET.ok||MODE!=='host')return;
+  if(hostWriting){hostDirty=true;return;}
+  hostWriting=true;
+  try{
+    do{hostDirty=false;await NET.db.doc('hosts/'+NET.me).set({code:G?G.code:null,game:G?compact(G):null,updatedAt:Date.now()});}while(hostDirty);
+    if(NET.msg)setNet('');
+  }catch(e){setNet(errText(e));}
+  finally{hostWriting=false;}
+}
+function subscribePlayers(){
+  if(unsubPlayers)unsubPlayers();
+  PLAYERS={};
+  const code=G.code;
+  unsubPlayers=NET.db.collection('players').where('code','==',code).onSnapshot(snap=>{
+    PLAYERS={};snap.docs.forEach(d=>{PLAYERS[d.id]=d.data();});
+    if(MODE==='host'&&G&&G.code===code&&(G.phase==='lobby'||(G.phase==='decide'&&HOST.view==='main')))render();
+  },e=>setNet(errText(e)));
+}
+async function hostCreate(){
+  if(!NET.ok||BUSY)return;
+  BUSY=true;NOTICE='';render();
+  try{
+    let code=genCode();
+    for(let i=0;i<5;i++){const s=await withTimeout(NET.db.doc('codes/'+code).get());if(!s.exists)break;code=genCode();}
+    if(NET.hostGame&&NET.hostGame.code){try{await NET.db.doc('codes/'+NET.hostGame.code).delete();}catch(e){}}
+    await NET.db.doc('codes/'+code).set({host:NET.me,createdAt:Date.now()});
+    G={v:2,code,phase:'lobby',stage:0,aiCount:HOSTSETUP.ai,companies:[],noise:null,markets:[],kicked:[]};
+    MODE='host';HOST.view='main';lsSet(MODEKEY,'host');
+    BUSY=false;
+    await saveHost();
+    NET.hostGame=clone(G);
+    subscribePlayers();
+  }catch(e){NOTICE=errText(e);G=null;MODE=null;}
+  BUSY=false;toTop();render();
+}
+function hostResume(){
+  if(!NET.hostGame)return;
+  G=clone(NET.hostGame);MODE='host';HOST.view='main';lsSet(MODEKEY,'host');NOTICE='';
+  subscribePlayers();toTop();render();
+}
+function lobbyPlayers(){
+  return Object.entries(PLAYERS).filter(([id,p])=>p&&p.code===G.code&&!(G.kicked||[]).includes(id))
+    .map(([id,p])=>({id,name:cleanName(p.name)||'Komanda',joinedAt:+p.joinedAt||0})).sort((a,b)=>a.joinedAt-b.joinedAt);
+}
+function hostStart(){
+  const joined=lobbyPlayers();
+  if(!joined.length||joined.length+G.aiCount<2||joined.length+G.aiCount>MAXCO)return;
+  const comps=[];let i=0;
+  joined.forEach(p=>{const c=newCompany(p.name,false,i++);c.pid=p.id;comps.push(c);});
+  for(let a=0;a<G.aiCount;a++)comps.push(newCompany(AI_NAMES[a][0],true,i++,AI_NAMES[a][1]));
+  comps.forEach(c=>{if(!c.ai)c.decision=defaultDecision(c,0);});
+  Object.assign(G,{companies:comps,noise:newNoise(),markets:[],phase:'intro',stage:0});
+  HOST.view='main';saveHost();toTop();render();
+}
+function submittedFor(c){const p=PLAYERS[c.pid];return !!(p&&p.code===G.code&&p.stage===G.stage&&p.submitted&&p.decision);}
+function hostSimulate(){
+  const e=STAGES[G.stage].econ;
+  G.companies.forEach(c=>{
+    if(c.ai)return;
+    let d=submittedFor(c)?sanitize(PLAYERS[c.pid].decision):null;
+    if(d&&validate(c,d,e).length)d=null;
+    c.autoDec=!d;c.decision=d||defaultDecision(c,G.stage);
+  });
+  simulate(G);
+  G.companies.forEach(c=>{if(!c.ai)c.history[G.stage].autoDec=!!c.autoDec;delete c.autoDec;});
+  G.phase='results';HOST.view='main';saveHost();toTop();render();
+}
+function hostNext(){
+  if(G.stage===3)G.phase='final';
+  else{G.stage++;G.phase='intro';}
+  HOST.view='main';saveHost();toTop();render();
+}
+async function hostEnd(){
+  const code=G&&G.code;
+  if(unsubPlayers){unsubPlayers();unsubPlayers=null;}
+  const g=G;G=null;
+  try{await NET.db.doc('hosts/'+NET.me).set({code:null,game:null,updatedAt:Date.now()});}catch(e){setNet(errText(e));}
+  if(code){try{await NET.db.doc('codes/'+code).delete();}catch(e){}}
+  NET.hostGame=null;MODE=null;lsSet(MODEKEY,null);PLAYERS={};toTop();render();
+}
+function renderHost(){
+  if(!G)return renderLanding();
+  if(G.phase==='lobby')return renderLobby();
+  if(G.phase==='intro')return renderIntro(`<button class="btn primary" data-action="openDecide">Atverti sprendimų priėmimą komandoms</button>`);
+  if(G.phase==='decide'){
+    if(HOST.view==='intro')return renderIntro(`<button class="btn primary" data-action="hostView" data-v="main">Grįžti prie komandų būsenos</button>`);
+    return renderHostDecide();
+  }
+  if(G.phase==='results')return renderResults();
+  if(G.phase==='final')return renderFinal();
+}
+function renderLobby(){
+  const joined=lobbyPlayers(),total=joined.length+G.aiCount;
+  const ok=joined.length>0&&total>=2&&total<=MAXCO;
+  app.innerHTML=`
+  <section class="board"><div class="tape"></div><div class="inner lobby">
+    <div><div class="of">Žaidimo kodas</div><div class="codebig">${esc(G.code)}</div></div>
+    <p class="meta">${SITE?'Išsiųskite komandoms kvietimą arba parodykite QR kodą. Komandoms Claude paskyros nereikia.':'Komandos atsidaro šį puslapį, pasirenka „Prisijungti prie žaidimo“ ir įveda šį kodą.'}</p>
+  </div></section>
+  ${SITE?`<section class="card invite">
+    <h2>Pakvieskite komandas</h2>
+    <div class="invgrid">
+      <div>
+        <p class="small muted" style="margin:0 0 4px">Kvietimo nuoroda</p>
+        <p class="link">${esc(inviteUrl(G.code))}</p>
+        <div class="row">
+          ${navigator.share?`<button class="btn primary" data-action="shareInvite">Siųsti kvietimą</button>`:''}
+          <a class="btn" href="sms:?&body=${encodeURIComponent(inviteText(G.code))}">SMS</a>
+          <a class="btn" href="https://wa.me/?text=${encodeURIComponent(inviteText(G.code))}" target="_blank" rel="noopener">WhatsApp</a>
+          <button class="btn" data-action="copyInvite">Kopijuoti kvietimą</button>
+        </div>
+        <p class="small muted" style="margin:10px 0 0">„Siųsti kvietimą“ atveria telefono bendrinimo meniu: SMS, Messenger, Viber, el. paštą ir kt.</p>
+      </div>
+      <figure class="qr" aria-label="Kvietimo QR kodas"><div id="qr"></div><figcaption class="small muted">Nuskenuokite telefono kamera</figcaption></figure>
+    </div>
+  </section>`:''}
+  <section class="card">
+    <div class="row"><h2 style="margin:0">Prisijungusios komandos</h2><span class="right muted">${joined.length}</span></div>
+    ${joined.length?`<ul class="plist">${joined.map((p,i)=>`<li><span class="dot" style="background:${COLORS[i%COLORS.length]}"></span><span class="pname">${esc(p.name)}</span><button class="btn small" data-action="kick" data-id="${esc(p.id)}">Pašalinti</button></li>`).join('')}</ul>`:
+      `<p class="muted" style="margin:10px 0 0">Kol kas nė viena komanda neprisijungė. Sąrašas atsinaujins pats.</p>`}
+  </section>
+  <section class="card">
+    <label class="fld"><span>Kompiuterio valdomi konkurentai</span>
+      <select data-hostai>${[0,1,2,3].map(v=>`<option ${v===G.aiCount?'selected':''}>${v}</option>`).join('')}</select></label>
+    <p class="small ${ok?'muted':''}">${!joined.length?'Laukiama bent vienos komandos.':total<2?'Reikia bent 2 įmonių: pridėkite kompiuterio konkurentą arba palaukite kitų komandų.':total>MAXCO?`Daugiausia ${MAXCO} įmonės rinkoje. Sumažinkite kompiuterio konkurentų skaičių.`:`Rinkoje konkuruos ${total} įmonės. Pradėjus žaidimą naujos komandos prisijungti nebegalės.`}</p>
+    <button class="btn primary" data-action="hostStart" ${ok?'':'disabled'}>Pradėti žaidimą</button>
+  </section>`;
+  const qel=document.getElementById('qr');
+  if(qel&&typeof window.qrcode==='function'){
+    try{const q=window.qrcode(0,'M');q.addData(inviteUrl(G.code));q.make();qel.innerHTML=q.createSvgTag({cellSize:4,margin:2,scalable:true});}catch(e){}
+  }
+}
+async function copyText(t,b){
+  try{await navigator.clipboard.writeText(t);}catch(e){
+    const ta=document.createElement('textarea');ta.value=t;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();
+    try{document.execCommand('copy');}catch(e2){}ta.remove();
+  }
+  if(b){const l=b.textContent;b.textContent='Nukopijuota ✓';setTimeout(()=>{if(b.isConnected)b.textContent=l;},2000);}
+}
+function renderHostDecide(){
+  const hs=G.companies.filter(c=>!c.ai),ai=G.companies.filter(c=>c.ai);
+  const done=hs.filter(submittedFor).length,missing=hs.length-done;
+  app.innerHTML=`${boardHTML('Sprendimų priėmimas')}
+  <section class="card">
+    <div class="row"><h2 style="margin:0">Komandų būsena</h2><span class="right"><b>${done}</b> iš ${hs.length} pateikė</span></div>
+    <ul class="plist">
+      ${hs.map(c=>{const s=submittedFor(c),p=PLAYERS[c.pid];return `<li><span class="dot" style="background:${c.color}"></span><span class="pname">${esc(c.name)}</span>
+        <span class="${s?'ok':'muted'}">${s?'Pateikė ✓':p&&p.code===G.code?'Ruošia sprendimus':'Neprisijungusi'}</span></li>`;}).join('')}
+      ${ai.map(c=>`<li><span class="dot" style="background:${c.color}"></span><span class="pname">${esc(c.name)}</span><span class="muted">Sprendžia automatiškai</span></li>`).join('')}
+    </ul>
+  </section>
+  <section class="card">
+    ${missing?`<p class="small">Jei skaičiuosite dabar, ${missing===1?'sprendimų nepateikusiai komandai':'sprendimų nepateikusioms komandoms'} bus panaudoti ankstesnio etapo sprendimai.</p>`:`<div class="alert good">Visos komandos pateikė sprendimus.</div>`}
+    <div class="row"><button class="btn primary" data-action="simulate" data-missing="${missing}">Skaičiuoti ${G.stage+1} etapo rezultatus</button>
+    <button class="btn" data-action="hostView" data-v="intro">Etapo aprašymas</button></div>
+  </section>`;
+}
+
+/* ---------- Komanda ---------- */
+function myCo(){return G&&G.companies?G.companies.find(c=>c.pid===NET.me):null;}
+function viewKey(g){return g?[g.code,g.phase,g.stage,(g.kicked||[]).length,(g.companies||[]).length,g.aiCount].join('|'):'';}
+function subscribeHost(){
+  if(unsubHost)unsubHost();
+  TEAM.loaded=false;
+  const t=setTimeout(()=>{if(!TEAM.loaded&&MODE==='team')setNet(errText({code:'timeout'}));},10000);
+  unsubHost=NET.db.doc('hosts/'+TEAM.host).onSnapshot(s=>{
+    const before=viewKey(G),wasLoaded=TEAM.loaded;
+    const g=s.exists&&s.data()?s.data().game:null;
+    G=g?clone(g):null;TEAM.loaded=true;clearTimeout(t);
+    if(NET.msg&&!s.metadata?.fromCache&&NET.msg===errText({code:'timeout'}))setNet('');
+    if(wasLoaded&&before===viewKey(G)&&G&&G.phase==='decide')return;
+    if(before!==viewKey(G))TEAM.view='main';
+    if(MODE==='team')render();
+  },e=>{clearTimeout(t);setNet(errText(e));});
+}
+async function teamJoin(){
+  if(!NET.ok||BUSY)return;
+  const code=JOIN.code.toUpperCase().replace(/[^A-Z0-9]/g,''),name=cleanName(JOIN.name);
+  NOTICE='';
+  if(code.length!==5){NOTICE='Įveskite 5 simbolių žaidimo kodą.';return render();}
+  if(!name){NOTICE='Įveskite komandos pavadinimą.';return render();}
+  BUSY=true;render();
+  try{
+    const cs=await withTimeout(NET.db.doc('codes/'+code).get());
+    const host=cs.exists&&cs.data()?cs.data().host:null;
+    const hs=host?await withTimeout(NET.db.doc('hosts/'+host).get()):null;
+    const g=hs&&hs.exists&&hs.data()?hs.data().game:null;
+    if(!host)NOTICE='Žaidimas su tokiu kodu nerastas. Patikrinkite kodą.';
+    else if(!g||g.code!==code)NOTICE='Šis žaidimas jau baigtas arba moderatorius jį nutraukė.';
+    else if(g.phase!=='lobby'&&!(g.companies||[]).some(c=>c.pid===NET.me))NOTICE='Žaidimas jau prasidėjo, todėl prie jo prisijungti nebegalima. Kreipkitės į moderatorių.';
+    else{
+      const prev=TEAM.player&&TEAM.player.code===code?TEAM.player:(NET.teamResume&&NET.teamResume.code===code?NET.teamResume:null);
+      const p=prev?{...prev,name:g.phase==='lobby'?name:prev.name,host}:{code,host,name,joinedAt:Date.now(),stage:-1,submitted:false,decision:null};
+      await NET.db.doc('players/'+NET.me).set(p);
+      Object.assign(TEAM,{code,host,player:p,draft:null,draftKey:'',view:'main'});
+      NET.teamResume=clone(p);MODE='team';lsSet(MODEKEY,'team');G=null;
+      subscribeHost();
+    }
+  }catch(e){NOTICE=errText(e);}
+  BUSY=false;toTop();render();
+}
+function teamResume(){
+  const p=NET.teamResume;if(!p)return;
+  Object.assign(TEAM,{code:p.code,host:p.host,player:clone(p),draft:null,draftKey:'',view:'main'});
+  MODE='team';lsSet(MODEKEY,'team');NOTICE='';G=null;subscribeHost();toTop();render();
+}
+async function writePlayer(fields){
+  BUSY=true;render();
+  const p={...TEAM.player,...fields};
+  try{await NET.db.doc('players/'+NET.me).set(p);TEAM.player=p;NET.teamResume=clone(p);if(NET.msg)setNet('');}
+  catch(e){setNet(errText(e));}
+  BUSY=false;render();
+}
+async function teamLeave(){
+  if(unsubHost){unsubHost();unsubHost=null;}
+  try{if(TEAM.player)await NET.db.doc('players/'+NET.me).set({...TEAM.player,code:null});}catch(e){}
+  Object.assign(TEAM,{host:null,code:null,player:null,loaded:false,draft:null,draftKey:''});
+  NET.teamResume=null;G=null;MODE=null;lsSet(MODEKEY,null);toTop();render();
+}
+function ensureDraft(c){
+  const key=G.code+'-'+G.stage;
+  if(TEAM.draftKey===key&&TEAM.draft)return;
+  let d=null;
+  try{const s=lsGet(DRAFTKEY+key);if(s)d=sanitize(JSON.parse(s));}catch(e){}
+  const p=TEAM.player;
+  if(!d&&p&&p.code===G.code&&p.stage===G.stage&&p.decision)d=sanitize(p.decision);
+  TEAM.draft=d||defaultDecision(c,G.stage);TEAM.draftKey=key;
+}
+function saveDraft(){if(TEAM.draftKey)lsSet(DRAFTKEY+TEAM.draftKey,JSON.stringify(TEAM.draft));}
+function teamSubmitted(){const p=TEAM.player;return !!(p&&p.code===G.code&&p.stage===G.stage&&p.submitted);}
+function waitCard(t){return `<section class="card"><p style="margin:0">${t}</p></section>`;}
+function renderTeam(){
+  if(!TEAM.loaded){app.innerHTML=waitCard('Jungiamasi prie žaidimo…');return;}
+  const gone=t=>{app.innerHTML=`<section class="card"><h2>${t}</h2><button class="btn primary" data-action="leave">Grįžti į pradžią</button></section>`;};
+  if(!G||G.code!==TEAM.code)return gone('Šis žaidimas baigtas arba moderatorius jį nutraukė.');
+  if((G.kicked||[]).includes(NET.me))return gone('Moderatorius pašalino jūsų komandą iš šio žaidimo.');
+  if(G.phase==='lobby'){
+    app.innerHTML=`<section class="board"><div class="tape"></div><div class="inner lobby">
+      <div><div class="of">Prisijungėte prie žaidimo ${esc(G.code)}</div><h2>${esc(TEAM.player?TEAM.player.name:'')}</h2></div>
+      <p class="meta">Moderatorius mato jūsų komandą sąraše. Laukiama, kol jis pradės žaidimą.</p></div></section>
+      ${rulesHTML()}`;
+    return;
+  }
+  const c=myCo();
+  if(!c)return gone('Žaidimas prasidėjo be jūsų komandos.');
+  if(G.phase==='intro')return renderIntro(`<p class="muted" style="margin:0">Perskaitykite situaciją. Moderatorius netrukus atvers sprendimų priėmimą.</p>`);
+  if(G.phase==='decide'){
+    if(TEAM.view==='intro')return renderIntro(`<button class="btn primary" data-action="teamView" data-v="main">Grįžti prie sprendimų</button>`);
+    ensureDraft(c);
+    const sub=teamSubmitted();
+    app.innerHTML=`${boardHTML('Sprendimų priėmimas')}
+      ${sub?`<section class="card"><div class="alert good">Jūsų komandos sprendimai pateikti moderatoriui.</div>
+        <p class="small muted">Laukiama, kol moderatorius paskaičiuos rezultatus. Iki tol sprendimus galite pakeisti.</p>
+        <button class="btn" data-action="edit" ${BUSY?'disabled':''}>Keisti sprendimus</button></section>`:decisionFormHTML(c,TEAM.draft,'Pateikti sprendimus moderatoriui')}
+      <p><button class="btn small" data-action="teamView" data-v="intro">Etapo aprašymas</button></p>`;
+    if(!sub)updateSummary();
+    return;
+  }
+  if(G.phase==='results')return renderResults();
+  if(G.phase==='final')return renderFinal();
+}
+async function teamSubmit(){
+  const c=myCo(),d=TEAM.draft;
+  if(!c||!d||validate(c,d,STAGES[G.stage].econ).length)return;
+  saveDraft();
+  await writePlayer({stage:G.stage,submitted:true,decision:clone(d),submittedAt:Date.now()});
+  toTop();
+}
+
+/* ---------- Rezultatai ---------- */
+function canSeeDetail(c){return MODE!=='team'||c.pid===NET.me;}
+function shareBars(s){
+  return PRODUCTS.map(p=>{
+    const segs=G.companies.map(c=>{const v=c.history[s].shareRev[p.id];return v>0?`<i style="width:${v*100}%;background:${c.color}" title="${esc(c.name)}: ${fmtP(v)}"></i>`:'';}).join('');
+    const m=G.markets[s][p.id];
+    return `<div class="share-row"><div class="lbl"><span><b>${p.id}.</b> ${p.short}</span><span class="muted">${fmtN(m.units)} vnt., ${fmtE(m.rev)}</span></div><div class="bar">${segs}</div></div>`;
+  }).join('');
+}
+function legend(){return `<div class="legend">${G.companies.map(c=>`<span><span class="dot" style="background:${c.color}"></span>${esc(c.name)}${MODE==='team'&&c.pid===NET.me?' (jūs)':''}</span>`).join('')}</div>`;}
+function cls(v){return v<0?'neg':'';}
+function comments(c,r){
+  const out=[];
+  if(r.autoDec)out.push('Komanda sprendimų laiku nepateikė, todėl buvo panaudoti ankstesnio etapo sprendimai.');
+  const dem=sumP(p=>r.demand[p.id]),lost=sumP(p=>r.lost[p.id]);
+  if(dem>0&&lost/dem>0.05)out.push(`Neįvykdyta paklausa: prarasta ${fmtN(lost)} vnt. (${PRODUCTS.filter(p=>r.lost[p.id]>0).map(p=>`${p.short} ${fmtN(r.lost[p.id])}`).join(', ')}). Pirkėjai nuėjo pas konkurentus. Verta gaminti daugiau arba didinti pajėgumus.`);
+  PRODUCTS.forEach(p=>{const left=r.fgEnd[p.id].units,av=r.avail[p.id];if(av>0&&left/av>0.25)out.push(`${p.short}: liko ${fmtN(left)} vnt. neparduotų (${fmtP(left/av)} turėtų prekių). Atsargos įšaldo pinigus ir didina sandėliavimo kaštus. Galbūt kaina per didelė arba gaminta per daug.`);});
+  PRODUCTS.forEach(p=>{if(r.sold[p.id]>0&&r.price[p.id]<r.unitCost[p.id])out.push(`${p.short} parduodamos pigiau nei pagaminimo savikaina (${fmtE2(r.price[p.id])} < ${fmtE2(r.unitCost[p.id])}).`);});
+  if(r.debt>0)out.push(`Įmonė etapą baigė su ${fmtE(r.debt)} kredito skola. Kitame etape palūkanos bus didesnės.`);
+  if(r.np<0)out.push('Etapas nuostolingas: peržiūrėkite kainas, gamybos apimtis ir išlaidas.');
+  else if(r.netMargin>0.15)out.push(`Puikus pelningumas: grynojo pelno marža ${fmtP(r.netMargin)}.`);
+  if(r.saving>0)out.push('Kaštų taupymas sumažino pastoviąsias sąnaudas, bet sumažino ir kokybę.');
+  if(!out.length)out.push('Stabilus etapas be didelių problemų.');
+  return out;
+}
+function companyDetail(c,r,open){
+  const pl=[['Pardavimų pajamos',r.revTotal],['Parduotų prekių savikaina',-r.cogsTotal],['Bendrasis pelnas',r.gross,1],['Marketingo sąnaudos',-r.mk],['Pastoviosios sąnaudos',-r.oh],['Kokybės ir TPV sąnaudos',-r.rd],['Įrangos nusidėvėjimas',-r.dep],['Sandėliavimo sąnaudos',-r.storage],['Palūkanos',-r.interest],['Pelnas prieš mokesčius',r.pbt,1],['Pelno mokestis (15 %)',-r.tax],['Grynasis pelnas',r.np,2]];
+  const prodRows=[
+    ['Kaina',p=>fmtE2(r.price[p.id])],['Pagaminta, vnt.',p=>fmtN(r.produced[p.id])],['Vnt. savikaina',p=>fmtE2(r.unitCost[p.id])],
+    ['Atsargos pradžioje, vnt.',p=>fmtN(r.fgStart[p.id])],['Paklausa, vnt.',p=>fmtN(r.demand[p.id])],['Parduota, vnt.',p=>fmtN(r.sold[p.id])],
+    ['Neįvykdyta paklausa',p=>fmtN(r.lost[p.id])],['Atsargos pabaigoje, vnt.',p=>fmtN(r.fgEnd[p.id].units)],
+    ['Pajamos',p=>fmtE(r.rev[p.id])],['Bendrasis pelnas',p=>fmtE(r.rev[p.id]-r.cogs[p.id])],['Rinkos dalis (pajamos)',p=>fmtP(r.shareRev[p.id])],['Rinkos dalis (vnt.)',p=>fmtP(r.shareUnits[p.id])]];
+  return `<details class="co" ${open?'open':''}><summary><span class="dot" style="background:${c.color}"></span>${esc(c.name)}<span class="small muted" style="font-weight:500">grynasis pelnas ${fmtE(r.np)}</span></summary><div class="body">
+    <ul class="notes">${comments(c,r).map(t=>`<li>${t}</li>`).join('')}</ul>
+    <h3 class="sub">Pelno (nuostolio) ataskaita</h3>
+    <div class="tscroll"><table class="full"><tbody>${pl.map(x=>`<tr class="${x[2]===2?'total':''}"><td>${x[2]?`<b>${x[0]}</b>`:x[0]}</td><td class="${cls(x[1])}">${x[2]?`<b>${fmtE(x[1])}</b>`:fmtE(x[1])}</td></tr>`).join('')}</tbody></table></div>
+    <h3 class="sub">Gamyba, pardavimai ir atsargos</h3>
+    <div class="tscroll"><table class="full"><thead><tr><th></th>${PRODUCTS.map(p=>`<th>${p.id}. ${p.short}</th>`).join('')}</tr></thead><tbody>
+    ${prodRows.map(x=>`<tr><td>${x[0]}</td>${PRODUCTS.map(p=>`<td>${x[1](p)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+    <h3 class="sub">Žaliavos</h3>
+    <div class="tscroll"><table class="full"><tbody>
+      <tr><td>Nupirkta</td><td>${fmtN(r.rawBought)} vnt. už ${fmtE(r.rawCost)}</td></tr>
+      <tr><td>Sunaudota gamybai</td><td>${fmtN(r.rawUsed)} vnt.</td></tr>
+      <tr><td>Likutis sandėlyje</td><td>${fmtN(r.rawUnits)} vnt. (${fmtE(r.rawValue)})</td></tr></tbody></table></div>
+    <h3 class="sub">Balansas etapo pabaigoje</h3>
+    <div class="tscroll"><table class="full"><tbody>
+      <tr><td>Pinigai</td><td class="${cls(r.cashEnd)}">${fmtE(Math.max(0,r.cashEnd))}</td></tr>
+      <tr><td>Žaliavų atsargos</td><td>${fmtE(r.rawValue)}</td></tr>
+      <tr><td>Gatavos produkcijos atsargos</td><td>${fmtE(r.fgValue)}</td></tr>
+      <tr><td>Įranga (likutinė vertė)</td><td>${fmtE(r.equip)}</td></tr>
+      <tr class="total"><td>Turtas iš viso</td><td>${fmtE(r.assets)}</td></tr>
+      <tr><td>Kredito skola</td><td>${fmtE(r.debt)}</td></tr>
+      <tr class="total"><td>Nuosavas kapitalas</td><td>${fmtE(r.equity)}</td></tr></tbody></table></div>
+    <h3 class="sub">Rodikliai</h3>
+    <div class="tscroll"><table class="full"><tbody>
+      <tr><td>Bendrojo pelno marža</td><td>${fmtP(r.grossMargin)}</td></tr>
+      <tr><td>Grynojo pelno marža (pelningumas)</td><td class="${cls(r.netMargin)}">${fmtP(r.netMargin)}</td></tr>
+      <tr><td>Nuosavo kapitalo grąža (ROE)</td><td class="${cls(r.roe)}">${fmtP(r.roe)}</td></tr>
+      <tr><td>Turto grąža (ROA)</td><td class="${cls(r.roa)}">${fmtP(r.roa)}</td></tr>
+      <tr><td>Bendra rinkos dalis (pajamos)</td><td>${fmtP(r.shareTotal)}</td></tr>
+      <tr><td>Kokybės indeksas šiame etape</td><td>${nf0.format(r.quality)}</td></tr>
+      <tr><td>Kokybės indeksas kitam etapui</td><td>${nf0.format(r.qualityNext)}</td></tr>
+      <tr><td>Pajėgumai kitam etapui (A / B / C)</td><td>${PRODUCTS.map(p=>fmtN(r.capNext[p.id])).join(' / ')}</td></tr>
+    </tbody></table></div>
+  </div></details>`;
+}
+function coLabel(c){return `<span class="row" style="gap:6px;flex-wrap:nowrap"><span class="dot" style="background:${c.color}"></span>${MODE==='team'&&c.pid===NET.me?`<b>${esc(c.name)}</b>`:esc(c.name)}</span>`;}
+function rankingTable(s){
+  const rows=G.companies.map(c=>({c,r:c.history[s]})).sort((a,b)=>b.r.np-a.r.np);
+  return `<div class="tscroll"><table class="full"><thead><tr><th>Įmonė</th><th>Pajamos</th><th>Grynasis pelnas</th><th>Pelningumas</th><th>ROE</th><th>Rinkos dalis</th></tr></thead><tbody>
+  ${rows.map((o,i)=>`<tr><td><span class="row" style="gap:6px;flex-wrap:nowrap"><span class="muted">${i+1}.</span>${coLabel(o.c)}</span></td>
+   <td>${fmtE(o.r.revTotal)}</td><td class="${cls(o.r.np)}">${fmtE(o.r.np)}</td><td>${fmtP(o.r.netMargin)}</td><td class="${cls(o.r.roe)}">${fmtP(o.r.roe)}</td><td>${fmtP(o.r.shareTotal)}</td></tr>`).join('')}
+  </tbody></table></div>`;
+}
+function detailsBlock(s,title){
+  const vis=G.companies.filter(canSeeDetail);
+  if(!vis.length)return '';
+  return `<h3 style="margin:18px 0 10px">${MODE==='team'?'Jūsų įmonės finansiniai rezultatai':title}</h3>
+  ${vis.map(c=>companyDetail(c,c.history[s],MODE==='team')).join('')}`;
+}
+function renderResults(){
+  const s=G.stage,last=s===3;
+  const act=MODE==='team'?`<p class="muted">Laukiama, kol moderatorius pereis ${last?'prie galutinių rezultatų':`į ${s+2} etapą`}.</p>`:
+    `<button class="btn primary" data-action="next">${last?'Galutiniai rezultatai':`Pereiti į ${s+2} etapą`}</button>`;
+  app.innerHTML=`${boardHTML(`${s+1} etapo rezultatai`)}
+  <section class="card"><h3>Įmonių palyginimas</h3>${rankingTable(s)}</section>
+  <section class="card"><h3>Rinkos dalys pagal pajamas</h3>${legend()}${shareBars(s)}</section>
+  ${detailsBlock(s,'Įmonių finansiniai rezultatai')}
+  <div class="row" style="margin-top:14px">${act}</div>`;
+}
+
+/* ---------- Pabaiga ---------- */
+function lineChart(){
+  const W=340,H=200,pl=48,pr=10,pt=12,pb=28;
+  const series=G.companies.map(c=>{const start=c.history[0].equityStart;return [start,...c.history.map(r=>r.equity)];});
+  const all=series.flat(),mn=Math.min(...all),mx=Math.max(...all),pad=(mx-mn)*0.08||1;
+  const y0=mn-pad,y1=mx+pad,X=i=>pl+i*(W-pl-pr)/4,Y=v=>pt+(1-(v-y0)/(y1-y0))*(H-pt-pb);
+  let g='';
+  for(let k=0;k<=3;k++){const v=y0+(y1-y0)*k/3;g+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--border)"/><text x="${pl-6}" y="${Y(v)+4}" text-anchor="end" font-size="10" fill="var(--muted)">${nf0.format(v/1000)} tūkst.</text>`;}
+  for(let i=0;i<=4;i++)g+=`<text x="${X(i)}" y="${H-8}" text-anchor="middle" font-size="10" fill="var(--muted)">${i===0?'Pradžia':i+' et.'}</text>`;
+  series.forEach((sr,ci)=>{const col=G.companies[ci].color;g+=`<polyline fill="none" stroke="${col}" stroke-width="2.5" points="${sr.map((v,i)=>`${X(i)},${Y(v)}`).join(' ')}"/>`;sr.forEach((v,i)=>g+=`<circle cx="${X(i)}" cy="${Y(v)}" r="3" fill="${col}"/>`);});
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Nuosavo kapitalo kitimas per etapus">${g}</svg>`;
+}
+function renderFinal(){
+  const rows=G.companies.map(c=>{
+    const h=c.history,start=h[0].equityStart,eq=h[3].equity;
+    const rev=h.reduce((a,r)=>a+r.revTotal,0),np=h.reduce((a,r)=>a+r.np,0);
+    return {c,rev,np,eq,roe:eq/start-1,share:h.reduce((a,r)=>a+r.shareTotal,0)/4,margin:rev?np/rev:0};
+  }).sort((a,b)=>b.eq-a.eq);
+  const w=rows[0];
+  const mine=MODE==='team'?rows.findIndex(o=>o.c.pid===NET.me):-1;
+  const act=MODE==='team'?`<button class="btn" data-action="leave">Grįžti į pradžią</button>`:
+    MODE==='host'?`<button class="btn primary" data-action="restart">Baigti žaidimą</button>`:`<button class="btn primary" data-action="restart">Naujas žaidimas</button>`;
+  app.innerHTML=`<section class="board"><div class="tape"></div><div class="inner"><div class="num">🏆</div>
+    <div><div class="of">Žaidimas baigtas</div><h2>Galutinis reitingas</h2></div></div></section>
+  <section class="card"><div class="winner"><span class="dot" style="width:22px;height:22px;background:${w.c.color}"></span>
+    <div><h2 style="margin:0">${esc(w.c.name)}</h2><p class="muted" style="margin:0">Nuosavas kapitalas išaugo ${fmtP(w.roe)} iki ${fmtE(w.eq)}.</p></div></div>
+    ${mine>0?`<p style="margin:12px 0 0">Jūsų komanda užėmė <b>${mine+1}</b> vietą iš ${rows.length}.</p>`:mine===0?`<p style="margin:12px 0 0"><b>Sveikiname, jūsų komanda laimėjo!</b></p>`:''}</section>
+  <section class="card"><h3>Visų etapų suvestinė</h3>
+  <div class="tscroll"><table class="full"><thead><tr><th>Įmonė</th><th>Nuosavas kapitalas</th><th>Kapitalo grąža (4 etapai)</th><th>Bendros pajamos</th><th>Bendras grynasis pelnas</th><th>Pelningumas</th><th>Vid. rinkos dalis</th></tr></thead><tbody>
+  ${rows.map((o,i)=>`<tr><td><span class="row" style="gap:6px;flex-wrap:nowrap"><span class="muted">${i+1}.</span>${coLabel(o.c)}</span></td><td><b>${fmtE(o.eq)}</b></td><td class="${cls(o.roe)}">${fmtP(o.roe)}</td><td>${fmtE(o.rev)}</td><td class="${cls(o.np)}">${fmtE(o.np)}</td><td>${fmtP(o.margin)}</td><td>${fmtP(o.share)}</td></tr>`).join('')}
+  </tbody></table></div></section>
+  <section class="card"><h3>Nuosavo kapitalo kitimas</h3>${legend()}${lineChart()}</section>
+  <section class="card"><h3>Grynasis pelnas pagal etapus</h3>
+  <div class="tscroll"><table class="full"><thead><tr><th>Įmonė</th>${STAGES.map((s,i)=>`<th>${i+1} et.</th>`).join('')}</tr></thead><tbody>
+  ${G.companies.map(c=>`<tr><td>${coLabel(c)}</td>${c.history.map(r=>`<td class="${cls(r.np)}">${fmtE(r.np)}</td>`).join('')}</tr>`).join('')}
+  </tbody></table></div>
+  <h3 class="sub">Rinkos dalis (pajamos) pagal etapus</h3>
+  <div class="tscroll"><table class="full"><thead><tr><th>Įmonė</th>${STAGES.map((s,i)=>`<th>${i+1} et.</th>`).join('')}</tr></thead><tbody>
+  ${G.companies.map(c=>`<tr><td>${coLabel(c)}</td>${c.history.map(r=>`<td>${fmtP(r.shareTotal)}</td>`).join('')}</tr>`).join('')}
+  </tbody></table></div></section>
+  ${detailsBlock(3,'Paskutinio etapo detalės')}
+  <div class="row" style="margin-top:14px">${act}</div>`;
+}
+
+/* ---------- Įvykiai ---------- */
+app.addEventListener('input',ev=>{
+  const t=ev.target;
+  if(t.dataset.name!=null){SETUP.names[+t.dataset.name]=t.value;return;}
+  if(t.dataset.join){JOIN[t.dataset.join]=t.dataset.join==='code'?t.value.toUpperCase():t.value;return;}
+  if(t.dataset.path&&t.dataset.path!=='saving'){
+    const ed=editing();if(!ed)return;
+    let v=parseFloat(String(t.value).replace(',','.'));if(!isFinite(v)||v<0)v=0;
+    if(!t.dataset.path.startsWith('price'))v=Math.floor(v);
+    setPath(ed.d,t.dataset.path,v);
+    if(MODE==='local')save();else saveDraft();
+    updateSummary();
+  }
+});
+app.addEventListener('change',ev=>{
+  const t=ev.target;
+  if(t.dataset.setup){SETUP[t.dataset.setup]=+t.value;renderLanding();return;}
+  if(t.hasAttribute('data-hostai')){
+    const v=+t.value;
+    if(MODE==='host'&&G&&G.phase==='lobby'){G.aiCount=v;saveHost();render();}
+    else HOSTSETUP.ai=v;
+    return;
+  }
+  if(t.dataset.path==='saving'){const ed=editing();if(!ed)return;ed.d.saving=+t.value;if(MODE==='local')save();else saveDraft();updateSummary();}
+});
+app.addEventListener('submit',ev=>ev.preventDefault());
+document.addEventListener('click',ev=>{
+  const b=ev.target.closest('[data-action]');if(!b||b.disabled)return;
+  const a=b.dataset.action;
+  switch(a){
+    case 'start':return startLocal();
+    case 'localResume':{const g=load();if(g){G=g;MODE='local';lsSet(MODEKEY,'local');toTop();render();}return;}
+    case 'hostCreate':return hostCreate();
+    case 'hostResume':return hostResume();
+    case 'join':return teamJoin();
+    case 'teamResume':return teamResume();
+    case 'leave':return teamLeave();
+    case 'hostStart':return hostStart();
+    case 'shareInvite':{const t=inviteText(G.code);navigator.share({title:'Gamybos lyga',text:t}).catch(()=>{});return;}
+    case 'copyInvite':return copyText(inviteText(G.code),b);
+    case 'kick':{const id=b.dataset.id;if(!armed(b,'Patvirtinkite'))return;G.kicked=[...(G.kicked||[]),id];saveHost();return render();}
+    case 'openDecide':G.phase='decide';HOST.view='main';saveHost();toTop();return render();
+    case 'hostView':HOST.view=b.dataset.v;toTop();return render();
+    case 'teamView':TEAM.view=b.dataset.v;toTop();return render();
+    case 'toDecide':G.phase='decide';save();toTop();return render();
+    case 'toIntro':G.phase='intro';save();toTop();return render();
+    case 'sel':G.sel=+b.dataset.i;save();return render();
+    case 'buyMissing':{const ed=editing();if(!ed)return;ed.d.rawBuy=Math.max(0,Math.ceil(matNeed(ed.d)-ed.c.raw.units));if(MODE==='local')save();else saveDraft();return render();}
+    case 'submit':{
+      if(MODE==='team')return teamSubmit();
+      const c=G.companies[G.sel];if(validate(c,c.decision,STAGES[G.stage].econ).length)return;
+      c.submitted=true;const next=humans().find(o=>!o.c.submitted);if(next)G.sel=next.i;save();toTop();return render();
+    }
+    case 'edit':
+      if(MODE==='team')return writePlayer({submitted:false});
+      G.companies[G.sel].submitted=false;save();return render();
+    case 'simulate':
+      if(MODE==='host'){if(+b.dataset.missing>0&&!armed(b,'Spauskite dar kartą: ne visos komandos pateikė'))return;return hostSimulate();}
+      simulate(G);G.phase='results';save();toTop();return render();
+    case 'next':
+      if(MODE==='host')return hostNext();
+      if(G.stage===3)G.phase='final';
+      else{G.stage++;G.phase='intro';G.companies.forEach(c=>{if(!c.ai)c.decision=defaultDecision(c,G.stage);});G.sel=humans()[0].i;}
+      save();toTop();return render();
+    case 'restart':
+      if(MODE==='team'){if(!armed(b,'Spauskite dar kartą, kad išeitumėte'))return;return teamLeave();}
+      if(MODE==='host'){if(!armed(b,'Spauskite dar kartą: žaidimas bus baigtas visiems'))return;return hostEnd();}
+      if(!armed(b,'Spauskite dar kartą, kad pradėtumėte iš naujo'))return;
+      G=null;MODE=null;lsSet(KEY,null);lsSet(MODEKEY,null);toTop();return render();
+  }
+});
+
+/* ---------- Paleidimas ---------- */
+/* Firebase adapteris: tokia pati sąsaja kaip Claude saugyklos (doc / collection / where / onSnapshot) */
+async function firebaseBackend(cfg){
+  const B='https://www.gstatic.com/firebasejs/13.2.0/';
+  const [appM,authM,fs]=await Promise.all([import(B+'firebase-app.js'),import(B+'firebase-auth.js'),import(B+'firebase-firestore.js')]);
+  const app=appM.initializeApp(cfg);
+  const auth=authM.getAuth(app);
+  await auth.authStateReady();
+  const user=auth.currentUser||(await authM.signInAnonymously(auth)).user;
+  const fdb=fs.getFirestore(app);
+  const wrap=s=>{const ex=s.exists();return {id:s.id,exists:ex,metadata:s.metadata,data:()=>{if(!ex)return undefined;const d=s.data();try{return typeof d.__j==='string'?JSON.parse(d.__j):d;}catch(e){return d;}}};};
+  const enc=data=>{const o={__j:JSON.stringify(data)};for(const [k,v] of Object.entries(data))if(v===null||['string','number','boolean'].includes(typeof v))o[k]=v;return o;};
+  const docRef=path=>{const r=fs.doc(fdb,path);return {path,id:r.id,
+    get:async()=>wrap(await fs.getDoc(r)),
+    set:d=>fs.setDoc(r,enc(d)),
+    delete:()=>fs.deleteDoc(r),
+    onSnapshot:(next,err)=>fs.onSnapshot(r,s=>next(wrap(s)),err)};};
+  const q=(path,cons)=>({
+    where:(f,op,v)=>q(path,[...cons,fs.where(f,op,v)]),
+    get:async()=>{const s=await fs.getDocs(fs.query(fs.collection(fdb,path),...cons));return {docs:s.docs.map(wrap),size:s.size,empty:s.empty};},
+    onSnapshot:(next,err)=>fs.onSnapshot(fs.query(fs.collection(fdb,path),...cons),s=>next({docs:s.docs.map(wrap),size:s.size,empty:s.empty,metadata:s.metadata}),err)});
+  return {me:user.uid,db:{doc:docRef,collection:p=>Object.assign(q(p,[]),{path:p,doc:id=>docRef(p+'/'+id)})}};
+}
+async function initNet(){
+  try{
+    if(SITE){
+      if(CFG_OK){
+        const be=await withTimeout(window.__gameBackend?window.__gameBackend():firebaseBackend(window.FIREBASE_CONFIG),15000);
+        NET.db=be.db;NET.me=be.me;
+      }
+    }else{
+      const use=window.claude&&typeof window.claude.use==='function'?n=>window.claude.use(n):null;
+      if(use){
+        const [db,user]=await Promise.all([use('db'),use('user')]);
+        NET.db=db;NET.me=user?await user.id():null;
+      }
+    }
+  }catch(e){NET.err=errText(e);console.error(e);}
+  NET.ok=!!(NET.db&&NET.me);
+  if(NET.ok){
+    try{
+      const [hs,ps]=await withTimeout(Promise.all([NET.db.doc('hosts/'+NET.me).get(),NET.db.doc('players/'+NET.me).get()]));
+      const hg=hs.exists&&hs.data()?hs.data().game:null;if(hg&&hg.code)NET.hostGame=clone(hg);
+      const pd=ps.exists?ps.data():null;if(pd&&pd.code)NET.teamResume=clone(pd);
+    }catch(e){}
+  }
+  NET.ready=true;
+  const lm=lsGet(MODEKEY);
+  if(!MODE&&URLCODE){if(NET.teamResume&&NET.teamResume.code===URLCODE)return teamResume();render();return;}
+  if(!MODE&&lm==='host'&&NET.hostGame)return hostResume();
+  if(!MODE&&lm==='team'&&NET.teamResume)return teamResume();
+  if(!MODE)render();
+}
+{
+  if(!URLCODE&&lsGet(MODEKEY)==='local'){const g=load();if(g){G=g;MODE='local';}}
+  render();
+  initNet();
+}
+
+</script>
+</body>
+</html>
